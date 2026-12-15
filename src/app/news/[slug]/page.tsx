@@ -2,14 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ShieldCheck,
-  Clock,
-  ArrowLeft,
-  AlertCircle,
-  CheckCircle2,
-  UserCheck
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getArticleBySlug, getPublishedArticles } from "@/lib/db";
 import { ShareBar } from "@/components/ShareBar";
 
@@ -48,88 +41,42 @@ export default async function ArticleDetailPage({
   const related = allArticles.filter((a) => a.id !== article.id).slice(0, 3);
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
       <Link
         href="/news"
-        className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-900 hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-emerald-950"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to Health Newsroom</span>
+        <span>Newsroom</span>
       </Link>
 
-      {/* Article Header */}
-      <header className="mt-5">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
-          <span className="rounded-full bg-emerald-900 px-3 py-1 font-semibold uppercase tracking-wider text-ivory">
-            {article.category}
-          </span>
-          <span className="font-semibold text-terracotta">{article.locationDateline}</span>
-          <span>·</span>
-          <span className="inline-flex items-center gap-1 text-ink-muted">
-            <Clock className="h-3.5 w-3.5" />
-            {article.readingTimeMinutes} min read
-          </span>
-        </div>
+      <header className="mt-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+          {article.category} · {article.readingTimeMinutes} min read
+        </p>
 
-        <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-bold leading-tight text-emerald-950">
+        <h1 className="mt-3 font-serif text-3xl sm:text-5xl font-bold leading-[1.15] tracking-tight text-emerald-950">
           {article.title}
         </h1>
 
-        <p className="mt-4 text-lg sm:text-xl leading-relaxed text-ink-muted">
+        <p className="mt-5 text-lg sm:text-xl leading-relaxed text-ink-muted">
           {article.subtitle}
         </p>
 
-        {/* Attribution & Clinical Verification Card */}
-        <div className="mt-6 rounded-2xl border border-border bg-white p-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-mono uppercase tracking-wider text-ink-subtle">
-                Reported & Written By
-              </p>
-              <p className="mt-1 text-sm font-bold text-ink">{article.authorName}</p>
-              <p className="text-xs text-ink-muted">{article.authorRole}</p>
-              <p className="mt-1.5 font-mono text-[11px] text-ink-subtle">
-                Published:{" "}
-                {new Date(article.publishedAt).toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric"
-                })}
-                {article.updatedAt && (
-                  <>
-                    {" · "}Updated:{" "}
-                    {new Date(article.updatedAt).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric"
-                    })}
-                  </>
-                )}
-              </p>
-            </div>
-
-            <div className="border-t border-border pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0 space-y-1.5">
-              <p className="text-xs font-mono uppercase tracking-wider text-emerald-900 font-semibold">
-                Editorial & Clinical Governance
-              </p>
-              {article.editorReviewer && (
-                <p className="flex items-center gap-1.5 text-xs text-ink">
-                  <UserCheck className="h-3.5 w-3.5 text-emerald-800 shrink-0" />
-                  <span>
-                    <strong>Edited by:</strong> {article.editorReviewer}
-                  </span>
-                </p>
-              )}
-              {article.medicalReviewer && (
-                <p className="flex items-center gap-1.5 text-xs text-emerald-900 font-medium">
-                  <ShieldCheck className="h-4 w-4 text-emerald-800 shrink-0" />
-                  <span>
-                    <strong>Medical Review:</strong> {article.medicalReviewer}
-                  </span>
-                </p>
-              )}
-            </div>
+        <div className="mt-8 flex flex-col gap-1 border-t border-border pt-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="font-semibold text-ink">{article.authorName}</span>
+            {article.medicalReviewer && (
+              <span> · Clinical Review: {article.medicalReviewer}</span>
+            )}
           </div>
+          <span>
+            {new Date(article.publishedAt).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric"
+            })}
+          </span>
         </div>
 
         <div className="mt-5">
@@ -137,37 +84,34 @@ export default async function ArticleDetailPage({
         </div>
       </header>
 
-      {/* Key Takeaways Summary Box */}
+      {/* Calm Key Points */}
       {article.keyTakeaways.length > 0 && (
         <section
-          aria-label="Key takeaways"
-          className="mt-8 rounded-2xl border border-emerald-900/20 bg-emerald-50/70 p-6"
+          aria-label="Key points"
+          className="mt-10 border-l-2 border-emerald-900 pl-5 py-1"
         >
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-950">
-            At a Glance · Key Public Health Findings
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-emerald-900">
+            Key Takeaways
           </h2>
-          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink">
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-muted">
             {article.keyTakeaways.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-800 shrink-0" />
-                <span>{item}</span>
-              </li>
+              <li key={idx}>• {item}</li>
             ))}
           </ul>
         </section>
       )}
 
-      {/* Long-Form Story Body */}
-      <div className="mt-8 space-y-6 text-base sm:text-lg leading-relaxed text-ink">
+      {/* Spacious Editorial Reading Column */}
+      <div className="mt-10 space-y-7 text-base sm:text-[18px] leading-[1.8] text-ink">
         {article.bodyParagraphs.map((para, idx) => (
           <React.Fragment key={idx}>
             <p className={idx === 0 ? "editorial-dropcap" : ""}>{para}</p>
             {idx === 1 && article.pullQuote && (
-              <blockquote className="my-8 rounded-2xl border-l-4 border-terracotta bg-ivory-warm p-6">
+              <blockquote className="my-10 border-l-2 border-terracotta pl-6 py-2">
                 <p className="font-serif text-xl sm:text-2xl font-bold italic leading-snug text-emerald-950">
                   “{article.pullQuote.quote}”
                 </p>
-                <footer className="mt-3 font-mono text-xs font-semibold text-ink-muted">
+                <footer className="mt-2 text-xs font-medium text-ink-muted">
                   — {article.pullQuote.attribution}
                 </footer>
               </blockquote>
@@ -176,70 +120,42 @@ export default async function ArticleDetailPage({
         ))}
       </div>
 
-      {/* Tags */}
-      <div className="mt-8 flex flex-wrap gap-2">
-        {article.tags.map((tag) => (
-          <Link
-            key={tag}
-            href={`/search?q=${encodeURIComponent(tag)}`}
-            className="rounded-full border border-border bg-white px-3 py-1 font-mono text-xs text-ink-muted hover:border-emerald-900 hover:text-emerald-900"
-          >
-            #{tag}
-          </Link>
-        ))}
-      </div>
-
-      {/* Transparent Corrections & Clarifications Log (Mandatory per D4) */}
+      {/* Corrections Log (shown only when present) */}
       {article.corrections.length > 0 && (
-        <section className="mt-8 rounded-2xl border border-ochre/40 bg-ochre-light p-5">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
-            Editorial Corrections & Clarifications Log
+        <section className="mt-12 rounded-xl border border-border bg-ivory-warm p-5 text-xs leading-relaxed text-ink">
+          <h2 className="font-semibold uppercase tracking-wider text-emerald-950">
+            Corrections &amp; Clarifications
           </h2>
-          <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink">
+          <ul className="mt-2 space-y-1.5 text-ink-muted">
             {article.corrections.map((c) => (
               <li key={c.id}>
-                <span className="font-mono font-bold uppercase">
-                  [{c.type} · {c.date}]:
-                </span>{" "}
-                {c.note}
+                <strong className="uppercase text-ink">{c.type} ({c.date}):</strong> {c.note}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      {/* Medical Disclaimer Box */}
       {article.requiresMedicalDisclaimer && (
-        <section className="mt-8 rounded-2xl border border-border-strong bg-ivory-warm p-5 text-xs leading-relaxed text-ink-muted">
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 text-terracotta shrink-0 mt-0.5" />
-            <p>
-              <strong className="text-ink">Medical Information Notice:</strong> This report was reviewed under AfriHealth Watch&apos;s clinical & editorial standards for public health awareness and policy dialogue. Readers experiencing symptoms or seeking medical treatment should consult a qualified healthcare professional or nearest accredited health facility. To request a factual review, see our{" "}
-              <Link href="/editorial-policy" className="underline text-emerald-900">
-                Corrections Policy
-              </Link>
-              .
-            </p>
-          </div>
-        </section>
+        <p className="mt-12 border-t border-border pt-6 text-xs leading-relaxed text-ink-subtle">
+          <strong className="text-ink-muted">Medical Disclaimer:</strong> This report is published for public health awareness and policy analysis. Seek advice from a qualified clinician for individual medical care.{" "}
+          <Link href="/editorial-policy" className="underline hover:text-emerald-950">
+            Editorial &amp; Corrections Policy
+          </Link>
+          .
+        </p>
       )}
 
-      {/* Related Dispatches */}
-      <section className="no-print mt-12 border-t border-border pt-8">
+      {/* Related Stories */}
+      <section className="no-print mt-16 border-t border-border pt-10">
         <h2 className="font-serif text-2xl font-bold text-emerald-950">
-          More From AfriHealth Watch Newsroom
+          Further Reading
         </h2>
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-3">
           {related.map((item) => (
-            <Link
-              key={item.id}
-              href={`/news/${item.slug}`}
-              className="rounded-xl border border-border bg-white p-4 hover:border-emerald-900/50 transition"
-            >
-              <span className="font-mono text-[11px] font-semibold text-terracotta">
-                {item.category}
-              </span>
-              <h3 className="mt-1.5 font-serif text-base font-bold leading-snug text-ink">
+            <Link key={item.id} href={`/news/${item.slug}`} className="group block">
+              <p className="text-xs font-medium text-terracotta">{item.category}</p>
+              <h3 className="mt-1.5 font-serif text-base font-bold leading-snug text-ink group-hover:text-emerald-900">
                 {item.title}
               </h3>
             </Link>

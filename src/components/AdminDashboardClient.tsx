@@ -6,15 +6,7 @@ import Link from "next/link";
 import {
   Lock,
   LogOut,
-  ShieldCheck,
-  FilePlus2,
-  CheckCircle2,
   Download,
-  BarChart3,
-  Inbox,
-  FileText,
-  BookOpen,
-  History,
   ExternalLink
 } from "lucide-react";
 import {
@@ -38,10 +30,10 @@ export function AdminDashboardClient({
 }) {
   const router = useRouter();
 
-  // Sign-in form state
+  // Sign-in form state (never pre-filled on public deployments)
   const [selectedStaffId, setSelectedStaffId] = useState(db.staffAccounts[0]?.id || "staff-ed");
-  const [passcode, setPasscode] = useState("AfriHealth2026!");
-  const [twoFactorCode, setTwoFactorCode] = useState("246810");
+  const [passcode, setPasscode] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -52,7 +44,6 @@ export function AdminDashboardClient({
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Medical reviewer inline map per article
   const [reviewerInputs, setReviewerInputs] = useState<Record<string, string>>({});
   const [correctionInputs, setCorrectionInputs] = useState<Record<string, string>>({});
 
@@ -60,8 +51,8 @@ export function AdminDashboardClient({
   const [artTitle, setArtTitle] = useState("");
   const [artSubtitle, setArtSubtitle] = useState("");
   const [artCategory, setArtCategory] = useState<ArticleCategory>("Public Health Reports");
-  const [artDateline, setArtDateline] = useState("ABUJA");
-  const [artTags, setArtTags] = useState("Primary Healthcare, Nigeria");
+  const [artDateline, setArtDateline] = useState("NIGERIA");
+  const [artTags, setArtTags] = useState("Primary Healthcare, Public Health");
   const [artTakeaways, setArtTakeaways] = useState("");
   const [artBody, setArtBody] = useState("");
   const [artMedicalDisclaimer, setArtMedicalDisclaimer] = useState(true);
@@ -70,7 +61,7 @@ export function AdminDashboardClient({
   const [pubTitle, setPubTitle] = useState("");
   const [pubSubtitle, setPubSubtitle] = useState("");
   const [pubType, setPubType] = useState<PublicationType>("Policy Brief");
-  const [pubRegions, setPubRegions] = useState("FCT Abuja, Lagos State");
+  const [pubRegions, setPubRegions] = useState("Nigeria");
   const [pubReviewer, setPubReviewer] = useState("");
   const [pubSummary, setPubSummary] = useState("");
   const [pubFindings, setPubFindings] = useState("");
@@ -139,74 +130,70 @@ export function AdminDashboardClient({
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-border bg-white p-7 sm:p-9 shadow-editorial">
-          <div className="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-900">
-            <Lock className="h-4 w-4 text-terracotta" />
-            <span>AfriHealth Watch · 7-Role Editorial CMS</span>
+      <div className="mx-auto max-w-md px-5 py-20 sm:px-8">
+        <div className="rounded-2xl border border-border bg-white p-8 shadow-editorial">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-900">
+            <Lock className="h-3.5 w-3.5 text-terracotta" />
+            <span>Editorial CMS</span>
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-emerald-950">
-            Staff & Editorial Sign-In
+          <h1 className="mt-2 font-serif text-2xl font-bold text-emerald-950">
+            Staff Sign-In
           </h1>
-          <p className="mt-2 text-sm text-ink-muted">
-            Role-based access control (RBAC) with 2FA verification enforcing AfriHealth Watch&apos;s 5-stage editorial and clinical publication gate.
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            Authorised access for AfriHealth Watch editorial, research, coordination, and administrative desks.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label htmlFor="staff-role" className="block text-xs font-semibold text-ink">
-                Select Staff Role Account (7 Operational Roles)
+                Operational Desk / Role
               </label>
               <select
                 id="staff-role"
                 value={selectedStaffId}
                 onChange={(e) => setSelectedStaffId(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-border-strong bg-ivory/70 px-3.5 py-2.5 text-sm font-medium text-ink focus:border-emerald-900 focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-border-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-emerald-900 focus:outline-none"
               >
                 {db.staffAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.roleLabel} — {acc.name} ({acc.email})
+                    {acc.roleLabel} ({acc.name})
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="staff-pass" className="block text-xs font-semibold text-ink">
-                  Editorial Passcode
-                </label>
-                <input
-                  id="staff-pass"
-                  type="password"
-                  required
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm font-mono focus:border-emerald-900 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label htmlFor="staff-2fa" className="block text-xs font-semibold text-ink">
-                  6-Digit 2FA Verification PIN
-                </label>
-                <input
-                  id="staff-2fa"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={twoFactorCode}
-                  onChange={(e) => setTwoFactorCode(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm font-mono tracking-widest focus:border-emerald-900 focus:outline-none"
-                />
-              </div>
+            <div>
+              <label htmlFor="staff-pass" className="block text-xs font-semibold text-ink">
+                Editorial Passcode
+              </label>
+              <input
+                id="staff-pass"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Enter staff passcode"
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm focus:border-emerald-900 focus:outline-none"
+              />
             </div>
 
-            <div className="rounded-xl border border-border bg-ivory p-3.5 text-xs text-ink-muted">
-              <strong className="text-emerald-950">Local Initial Setup Credentials:</strong> Passcode{" "}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-ink">AfriHealth2026!</code> · 2FA PIN{" "}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-ink">246810</code>. (Override via{" "}
-              <code className="font-mono">AHW_STAFF_PASSCODE</code> &amp; <code className="font-mono">AHW_2FA_CODE</code> in production.)
+            <div>
+              <label htmlFor="staff-2fa" className="block text-xs font-semibold text-ink">
+                6-Digit Verification PIN
+              </label>
+              <input
+                id="staff-2fa"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                autoComplete="one-time-code"
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value)}
+                placeholder="••••••"
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm font-mono tracking-widest focus:border-emerald-900 focus:outline-none"
+              />
             </div>
 
             {authError && (
@@ -218,9 +205,9 @@ export function AdminDashboardClient({
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-xl bg-emerald-900 px-5 py-3 text-sm font-semibold text-ivory hover:bg-emerald-800 disabled:opacity-60"
+              className="w-full rounded-xl bg-emerald-900 px-5 py-3 text-sm font-semibold text-ivory transition hover:bg-emerald-800 disabled:opacity-60"
             >
-              {authLoading ? "Verifying 2FA & Signing In..." : "Sign In to Editorial Dashboard"}
+              {authLoading ? "Verifying..." : "Sign In"}
             </button>
           </form>
         </div>
@@ -229,53 +216,44 @@ export function AdminDashboardClient({
   }
 
   const perms = ROLE_METADATA[session.role];
-  const totalViews = db.articles.reduce((acc, a) => acc + (a.views || 0), 0);
   const publishedArticles = db.articles.filter((a) => a.workflowStage === "published").length;
   const reviewQueueCount = db.articles.filter((a) => a.workflowStage !== "published").length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      {/* Top Role Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-emerald-950 p-6 text-ivory">
+    <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 space-y-10">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-8">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <span className="rounded bg-terracotta px-2.5 py-0.5 font-bold uppercase text-white">
-              {perms.label}
-            </span>
-            <span className="inline-flex items-center gap-1 text-emerald-100">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              2FA Session Active · {session.email}
-            </span>
-          </div>
-          <h1 className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-white">
-            Welcome, {session.name}
+          <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+            {perms.label} · 2FA Verified
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-emerald-950">
+            {session.name}
           </h1>
-          <p className="mt-1 text-xs text-ivory/80">{perms.description}</p>
+          <p className="mt-1 text-sm text-ink-muted">{perms.description}</p>
         </div>
 
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-ivory/25 bg-white/10 px-4 py-2 text-xs font-semibold text-ivory hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-emerald-900"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span>Switch Role / Sign Out</span>
+          <span>Sign Out</span>
         </button>
       </div>
 
-      {/* Summary KPIs against 12-Month Targets */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      {/* Spacious 4-Metric Summary */}
+      <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
         {[
-          { label: "Published Articles", val: `${publishedArticles} / 50 target` },
-          { label: "In Review Queue", val: `${reviewQueueCount} pending` },
-          { label: "Research Pubs", val: `${db.publications.filter((p) => p.workflowStage === "published").length} / 6 target` },
-          { label: "Article Reads", val: `${totalViews.toLocaleString()} / 5,000` },
-          { label: "Applications", val: `${db.applications.length} / 100 target` },
-          { label: "Subscribers", val: `${db.subscribers.length} / 500 target` }
+          { label: "Published Stories", val: publishedArticles },
+          { label: "In Review Queue", val: reviewQueueCount },
+          { label: "Policy Publications", val: db.publications.filter((p) => p.workflowStage === "published").length },
+          { label: "Applications & Enquiries", val: db.applications.length + db.enquiries.length }
         ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-border bg-white p-4">
-            <p className="font-mono text-[11px] uppercase text-ink-muted">{card.label}</p>
-            <p className="mt-1 font-serif text-xl font-bold text-emerald-950">{card.val}</p>
+          <div key={card.label} className="rounded-xl border border-border bg-white p-5">
+            <p className="text-xs text-ink-muted">{card.label}</p>
+            <p className="mt-1.5 font-serif text-2xl font-bold text-emerald-950">{card.val}</p>
           </div>
         ))}
       </div>
@@ -286,122 +264,71 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-border pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab("editorial")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-            activeTab === "editorial"
-              ? "bg-emerald-900 text-ivory"
-              : "border border-border-strong bg-white text-ink"
-          }`}
-        >
-          <FileText className="h-3.5 w-3.5" />
-          <span>5-Stage Editorial Queue ({db.articles.length})</span>
-        </button>
-
-        {perms.canCreateArticle && (
-          <button
-            type="button"
-            onClick={() => setActiveTab("new-article")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-              activeTab === "new-article"
-                ? "bg-emerald-900 text-ivory"
-                : "border border-border-strong bg-white text-ink"
-            }`}
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            <span>Submit Story / State Report</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("research")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-            activeTab === "research"
-              ? "bg-emerald-900 text-ivory"
-              : "border border-border-strong bg-white text-ink"
-          }`}
-        >
-          <BookOpen className="h-3.5 w-3.5" />
-          <span>Research & Policy Publications ({db.publications.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("inbox")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-            activeTab === "inbox"
-              ? "bg-emerald-900 text-ivory"
-              : "border border-border-strong bg-white text-ink"
-          }`}
-        >
-          <Inbox className="h-3.5 w-3.5" />
-          <span>Applications & Enquiries ({db.applications.length + db.enquiries.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("governance")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-            activeTab === "governance"
-              ? "bg-emerald-900 text-ivory"
-              : "border border-border-strong bg-white text-ink"
-          }`}
-        >
-          <BarChart3 className="h-3.5 w-3.5" />
-          <span>Impact Metrics, Audit & Ownership Export</span>
-        </button>
+      {/* Clean Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-border pb-4">
+        {[
+          { id: "editorial" as const, label: `Editorial Queue (${db.articles.length})`, show: true },
+          { id: "new-article" as const, label: "New Story / Report", show: perms.canCreateArticle },
+          { id: "research" as const, label: `Publications (${db.publications.length})`, show: true },
+          { id: "inbox" as const, label: `Inbox (${db.applications.length + db.enquiries.length})`, show: true },
+          { id: "governance" as const, label: "Impact, Audit & Export", show: true }
+        ]
+          .filter((t) => t.show)
+          .map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+                activeTab === tab.id
+                  ? "bg-emerald-900 text-ivory"
+                  : "text-ink-muted hover:bg-ivory-warm hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
       </div>
 
-      {/* TAB 1: 5-Stage Editorial Queue */}
+      {/* TAB 1: Editorial Queue */}
       {activeTab === "editorial" && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {db.articles.map((art) => {
             const stageMeta = WORKFLOW_STAGE_LABELS[art.workflowStage];
             return (
               <div
                 key={art.id}
-                className="rounded-2xl border border-border bg-white p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-border bg-white p-6 space-y-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1 max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                      <span className={`rounded-full border px-2.5 py-0.5 font-semibold ${stageMeta.badgeClass}`}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1.5 max-w-3xl">
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                      <span className={`rounded-full border px-2.5 py-0.5 font-medium ${stageMeta.badgeClass}`}>
                         {stageMeta.label}
                       </span>
-                      <span className="text-terracotta font-semibold">{art.category}</span>
-                      <span className="text-ink-subtle">{art.locationDateline}</span>
+                      <span className="font-semibold text-terracotta">{art.category}</span>
                     </div>
                     <h2 className="font-serif text-xl font-bold text-emerald-950">
                       {art.title}
                     </h2>
                     <p className="text-xs text-ink-muted">
-                      Author: <strong>{art.authorName}</strong> ({art.authorRole})
-                      {art.medicalReviewer && (
-                        <> · Clinical Reviewer: <strong className="text-emerald-900">{art.medicalReviewer}</strong></>
-                      )}
+                      {art.authorName}
+                      {art.medicalReviewer && <> · Review: {art.medicalReviewer}</>}
                     </p>
                   </div>
 
                   {art.workflowStage === "published" && (
                     <Link
                       href={`/news/${art.slug}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:border-emerald-900"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 hover:underline"
                     >
-                      <span>View Live</span>
+                      <span>View live</span>
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                   )}
                 </div>
 
-                {/* Stage Transition Controls */}
-                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
-                  <span className="font-mono text-[11px] uppercase text-ink-subtle mr-1">
-                    5-Stage Workflow Gate:
-                  </span>
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
                   {(
                     [
                       "draft",
@@ -432,15 +359,15 @@ export function AdminDashboardClient({
                               nextStage: st,
                               medicalReviewer: reviewerInputs[art.id] || undefined
                             },
-                            `Updated '${art.title}' to stage: ${WORKFLOW_STAGE_LABELS[st].label}`
+                            `Moved '${art.title}' to ${WORKFLOW_STAGE_LABELS[st].label}`
                           )
                         }
-                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                           isCurrent
                             ? "bg-emerald-900 text-ivory font-semibold"
                             : allowed
-                            ? "border border-border-strong bg-ivory hover:border-emerald-900 text-ink"
-                            : "border border-border bg-ivory/40 text-ink-subtle opacity-50 cursor-not-allowed"
+                            ? "border border-border bg-ivory hover:border-emerald-900 text-ink"
+                            : "border border-border/50 text-ink-subtle opacity-40 cursor-not-allowed"
                         }`}
                       >
                         {WORKFLOW_STAGE_LABELS[st].label}
@@ -449,20 +376,17 @@ export function AdminDashboardClient({
                   })}
                 </div>
 
-                {/* Clinical Reviewer Assignment & Corrections Logger for Editors/ED */}
                 {(perms.canEditorReview || perms.canApproveAndPublish) && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-1">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={reviewerInputs[art.id] ?? ""}
-                        onChange={(e) =>
-                          setReviewerInputs({ ...reviewerInputs, [art.id]: e.target.value })
-                        }
-                        placeholder="Assign Medical Reviewer (e.g. Dr. A. Yusuf, MBBS, MPH)"
-                        className="flex-1 rounded-lg border border-border-strong px-3 py-1.5 text-xs"
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      value={reviewerInputs[art.id] ?? ""}
+                      onChange={(e) =>
+                        setReviewerInputs({ ...reviewerInputs, [art.id]: e.target.value })
+                      }
+                      placeholder="Clinical reviewer attribution (optional)"
+                      className="rounded-lg border border-border-strong px-3 py-2 text-xs"
+                    />
 
                     {art.workflowStage === "published" && (
                       <div className="flex gap-2">
@@ -472,8 +396,8 @@ export function AdminDashboardClient({
                           onChange={(e) =>
                             setCorrectionInputs({ ...correctionInputs, [art.id]: e.target.value })
                           }
-                          placeholder="Log public correction or clarification note..."
-                          className="flex-1 rounded-lg border border-border-strong px-3 py-1.5 text-xs"
+                          placeholder="Add public correction or clarification..."
+                          className="flex-1 rounded-lg border border-border-strong px-3 py-2 text-xs"
                         />
                         <button
                           type="button"
@@ -488,10 +412,10 @@ export function AdminDashboardClient({
                                 corrType: "correction",
                                 note
                               },
-                              `Logged public correction notice on '${art.title}'.`
+                              `Logged correction notice on '${art.title}'.`
                             );
                           }}
-                          className="rounded-lg bg-ochre px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
+                          className="rounded-lg border border-border-strong bg-ivory px-3 py-2 text-xs font-semibold text-ink hover:border-emerald-900 disabled:opacity-40"
                         >
                           Log Notice
                         </button>
@@ -505,7 +429,7 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 2: Submit New Story / State Report */}
+      {/* TAB 2: New Story */}
       {activeTab === "new-article" && perms.canCreateArticle && (
         <form
           onSubmit={async (e) => {
@@ -523,7 +447,7 @@ export function AdminDashboardClient({
                 requiresMedicalDisclaimer: artMedicalDisclaimer,
                 submitImmediately: true
               },
-              "Story submitted into Stage 2 (Submitted for Editorial Review)."
+              "Story submitted for editorial review."
             );
             setArtTitle("");
             setArtSubtitle("");
@@ -531,14 +455,11 @@ export function AdminDashboardClient({
             setArtBody("");
             setActiveTab("editorial");
           }}
-          className="rounded-2xl border border-border bg-white p-6 sm:p-8 space-y-4"
+          className="rounded-2xl border border-border bg-white p-8 space-y-5 max-w-3xl"
         >
           <h2 className="font-serif text-2xl font-bold text-emerald-950">
-            Submit Health Story or State Chapter Report
+            Submit Story or State Report
           </h2>
-          <p className="text-xs text-ink-muted">
-            Submissions automatically enter <strong>Stage 2: Submitted for Editorial Review</strong>. No unreviewed story goes live without editorial approval.
-          </p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
@@ -548,8 +469,7 @@ export function AdminDashboardClient({
                 required
                 value={artTitle}
                 onChange={(e) => setArtTitle(e.target.value)}
-                placeholder="Clear, factual public health headline..."
-                className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -557,7 +477,7 @@ export function AdminDashboardClient({
               <select
                 value={artCategory}
                 onChange={(e) => setArtCategory(e.target.value as ArticleCategory)}
-                className="mt-1 w-full rounded-lg border border-border-strong bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-border-strong bg-white px-3 py-2.5 text-sm"
               >
                 <option value="Breaking Health News">Breaking Health News</option>
                 <option value="Investigative Journalism">Investigative Journalism</option>
@@ -570,63 +490,59 @@ export function AdminDashboardClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink">Subtitle / Deck *</label>
+            <label className="block text-xs font-semibold text-ink">Summary / Deck *</label>
             <input
               type="text"
               required
               value={artSubtitle}
               onChange={(e) => setArtSubtitle(e.target.value)}
-              placeholder="One-sentence summary of the core finding and public health impact..."
-              className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+              className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-ink">Location Dateline</label>
+              <label className="block text-xs font-semibold text-ink">Dateline</label>
               <input
                 type="text"
                 value={artDateline}
                 onChange={(e) => setArtDateline(e.target.value)}
-                placeholder="e.g. KANO / ABUJA"
-                className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink">Topic Tags (comma-separated)</label>
+              <label className="block text-xs font-semibold text-ink">Tags (comma-separated)</label>
               <input
                 type="text"
                 value={artTags}
                 onChange={(e) => setArtTags(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-ink">
-              Key Public Health Takeaways (one per line)
+              Key Takeaways (one per line)
             </label>
             <textarea
               rows={3}
               value={artTakeaways}
               onChange={(e) => setArtTakeaways(e.target.value)}
-              placeholder="Key finding 1&#10;Key finding 2"
-              className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+              className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-ink">
-              Article Body (separate paragraphs with a new line) *
+              Article Body *
             </label>
             <textarea
-              rows={7}
+              rows={8}
               required
               value={artBody}
               onChange={(e) => setArtBody(e.target.value)}
-              placeholder="Write full factual report with named sources and verified figures..."
-              className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+              className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
             />
           </div>
 
@@ -636,7 +552,7 @@ export function AdminDashboardClient({
               checked={artMedicalDisclaimer}
               onChange={(e) => setArtMedicalDisclaimer(e.target.checked)}
             />
-            <span>Attach Clinical &amp; Medical Information Disclaimer to this report</span>
+            <span>Include Medical Information Disclaimer</span>
           </label>
 
           <button
@@ -644,35 +560,27 @@ export function AdminDashboardClient({
             disabled={busy}
             className="rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-800"
           >
-            Submit Into 5-Stage Editorial Queue
+            Submit for Editorial Review
           </button>
         </form>
       )}
 
-      {/* TAB 3: Research & Publications */}
+      {/* TAB 3: Research */}
       {activeTab === "research" && (
         <div className="space-y-8">
           <div className="space-y-4">
             {db.publications.map((pub) => (
               <div
                 key={pub.id}
-                className="rounded-2xl border border-border bg-white p-5 flex flex-wrap items-center justify-between gap-4"
+                className="rounded-2xl border border-border bg-white p-6 flex flex-wrap items-center justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-mono">
-                    <span className="rounded bg-emerald-900 px-2 py-0.5 text-ivory">
-                      {pub.reportCode}
-                    </span>
-                    <span className="font-semibold text-terracotta">{pub.type}</span>
-                    <span>Stage: {WORKFLOW_STAGE_LABELS[pub.workflowStage].label}</span>
-                    <span>· {pub.downloads} downloads</span>
-                  </div>
-                  <h3 className="mt-1.5 font-serif text-lg font-bold text-emerald-950">
+                  <p className="font-mono text-xs text-ink-subtle">
+                    {pub.reportCode} · {pub.type} · {WORKFLOW_STAGE_LABELS[pub.workflowStage].label}
+                  </p>
+                  <h3 className="mt-1 font-serif text-lg font-bold text-emerald-950">
                     {pub.title}
                   </h3>
-                  <p className="text-xs text-ink-muted">
-                    Peer/Clinical Reviewer: {pub.medicalOrPeerReviewer}
-                  </p>
                 </div>
 
                 {perms.canApproveAndPublish && pub.workflowStage !== "published" && (
@@ -685,12 +593,12 @@ export function AdminDashboardClient({
                           publicationId: pub.id,
                           nextStage: "published"
                         },
-                        `Published research paper ${pub.reportCode}.`
+                        `Published ${pub.reportCode}.`
                       )
                     }
                     className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory"
                   >
-                    Approve &amp; Publish Paper
+                    Approve &amp; Publish
                   </button>
                 )}
               </div>
@@ -714,7 +622,7 @@ export function AdminDashboardClient({
                     policyRecommendations: pubRecs,
                     publishNow: perms.canApproveAndPublish
                   },
-                  "Research publication logged in repository."
+                  "Publication saved."
                 );
                 setPubTitle("");
                 setPubSubtitle("");
@@ -722,10 +630,10 @@ export function AdminDashboardClient({
                 setPubFindings("");
                 setPubRecs("");
               }}
-              className="rounded-2xl border border-border bg-white p-6 space-y-4"
+              className="rounded-2xl border border-border bg-white p-8 space-y-4 max-w-3xl"
             >
               <h3 className="font-serif text-xl font-bold text-emerald-950">
-                Upload / Publish New HTML-First Research Paper or Policy Brief
+                New Research Paper or Policy Brief
               </h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
@@ -739,7 +647,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold">Publication Type</label>
+                  <label className="block text-xs font-semibold">Type</label>
                   <select
                     value={pubType}
                     onChange={(e) => setPubType(e.target.value as PublicationType)}
@@ -754,7 +662,7 @@ export function AdminDashboardClient({
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold">Regions Covered</label>
+                  <label className="block text-xs font-semibold">Geographic Scope</label>
                   <input
                     type="text"
                     value={pubRegions}
@@ -768,7 +676,6 @@ export function AdminDashboardClient({
                     type="text"
                     value={pubReviewer}
                     onChange={(e) => setPubReviewer(e.target.value)}
-                    placeholder="e.g. Prof. O. Falade, Health Economist"
                     className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
                   />
                 </div>
@@ -808,40 +715,40 @@ export function AdminDashboardClient({
                 disabled={busy}
                 className="rounded-xl bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-ivory"
               >
-                {perms.canApproveAndPublish ? "Publish Research Brief" : "Submit Brief for Review"}
+                {perms.canApproveAndPublish ? "Publish Brief" : "Submit Brief for Review"}
               </button>
             </form>
           )}
         </div>
       )}
 
-      {/* TAB 4: Applications & Enquiries Inbox */}
+      {/* TAB 4: Inbox */}
       {activeTab === "inbox" && (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="space-y-4">
             <h2 className="font-serif text-xl font-bold text-emerald-950">
-              Volunteer, Intern, Reporter & Partnership Applications ({db.applications.length})
+              Applications ({db.applications.length})
             </h2>
-            {db.applications.map((app) => (
-              <div key={app.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
-                <div className="flex items-center justify-between font-mono">
-                  <span className="font-bold text-emerald-900">{app.referenceCode}</span>
-                  <span className="rounded bg-ivory-warm px-2 py-0.5 font-semibold">{app.status}</span>
-                </div>
-                <p className="text-sm font-bold text-ink">
-                  {app.fullName} — <span className="text-terracotta">{app.track}</span>
-                </p>
-                <p className="text-ink-muted">
-                  {app.email} · {app.phone} · {app.countryCode} ({app.regionName})
-                </p>
-                <p className="text-ink bg-ivory p-3 rounded-lg">{app.backgroundSummary}</p>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    NDPA Consent Logged
-                  </span>
+            {db.applications.length === 0 ? (
+              <p className="rounded-xl border border-border bg-white p-6 text-sm text-ink-muted">
+                No applications received yet. Submissions from /get-involved will appear here.
+              </p>
+            ) : (
+              db.applications.map((app) => (
+                <div key={app.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="font-bold text-emerald-900">{app.referenceCode}</span>
+                    <span className="rounded bg-ivory-warm px-2 py-0.5 font-semibold">{app.status}</span>
+                  </div>
+                  <p className="text-sm font-bold text-ink">
+                    {app.fullName} · <span className="text-terracotta">{app.track}</span>
+                  </p>
+                  <p className="text-ink-muted">
+                    {app.email} · {app.phone} · {app.countryCode} ({app.regionName})
+                  </p>
+                  <p className="text-ink bg-ivory p-3 rounded-lg">{app.backgroundSummary}</p>
                   {perms.canManageApplications && (
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1.5 pt-1">
                       {(["Under Review", "Shortlisted", "Archived"] as const).map((st) => (
                         <button
                           key={st}
@@ -856,7 +763,7 @@ export function AdminDashboardClient({
                               `Application ${app.referenceCode} marked ${st}.`
                             )
                           }
-                          className="rounded border border-border-strong px-2 py-1 text-[11px] font-medium hover:border-emerald-900"
+                          className="rounded border border-border-strong px-2.5 py-1 text-[11px] font-medium hover:border-emerald-900"
                         >
                           {st}
                         </button>
@@ -864,74 +771,78 @@ export function AdminDashboardClient({
                     </div>
                   )}
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           <div className="space-y-4">
             <h2 className="font-serif text-xl font-bold text-emerald-950">
-              Official Contact & Media Enquiries ({db.enquiries.length})
+              Enquiries ({db.enquiries.length})
             </h2>
-            {db.enquiries.map((enq) => (
-              <div key={enq.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
-                <div className="flex items-center justify-between font-mono">
-                  <span className="font-bold text-terracotta">{enq.enquiryType}</span>
-                  <span className="text-ink-subtle">{enq.referenceCode}</span>
+            {db.enquiries.length === 0 ? (
+              <p className="rounded-xl border border-border bg-white p-6 text-sm text-ink-muted">
+                No enquiries logged yet. Messages from /contact will appear here.
+              </p>
+            ) : (
+              db.enquiries.map((enq) => (
+                <div key={enq.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="font-bold text-terracotta">{enq.enquiryType}</span>
+                    <span className="text-ink-subtle">{enq.referenceCode}</span>
+                  </div>
+                  <p className="text-sm font-bold text-ink">{enq.subject}</p>
+                  <p className="text-ink-muted">
+                    {enq.fullName} {enq.organisation ? `(${enq.organisation})` : ""} · {enq.email}
+                  </p>
+                  <p className="text-ink bg-ivory p-3 rounded-lg">{enq.message}</p>
                 </div>
-                <p className="text-sm font-bold text-ink">{enq.subject}</p>
-                <p className="text-ink-muted">
-                  From: {enq.fullName} {enq.organisation ? `(${enq.organisation})` : ""} · {enq.email}
-                </p>
-                <p className="text-ink bg-ivory p-3 rounded-lg">{enq.message}</p>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
 
-      {/* TAB 5: Verified Impact Settings, Ownership Export & Audit Log */}
+      {/* TAB 5: Governance, Impact & Export */}
       {activeTab === "governance" && (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6 space-y-6">
-            {/* Ownership Export (Section 4D) */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+          <div className="space-y-6">
             <div className="rounded-2xl border border-border bg-white p-6 space-y-3">
               <h2 className="font-serif text-xl font-bold text-emerald-950">
-                100% Organisational Asset & Data Export
+                Data Export &amp; Backup
               </h2>
               <p className="text-xs text-ink-muted leading-relaxed">
-                AfriHealth Watch retains complete ownership and portability of all articles, research papers, applications, subscribers, and audit records.
+                Download full organisational records in portable JSON or CSV formats.
               </p>
               {perms.canManageSettingsAndExport ? (
-                <div className="flex flex-wrap gap-2.5 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <a
                     href="/api/admin/export?format=json"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory hover:bg-emerald-800"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>Export Full Database Backup (.JSON)</span>
+                    <span>Full Backup (.JSON)</span>
                   </a>
                   <a
                     href="/api/admin/export?format=applications-csv"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-ink hover:border-emerald-900"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>Export Applications Register (.CSV)</span>
+                    <span>Applications (.CSV)</span>
                   </a>
                 </div>
               ) : (
-                <p className="text-xs font-mono text-terracotta-dark">
-                  Sign in as Executive Director or Website Administrator to download full PII exports.
+                <p className="text-xs text-ink-muted">
+                  Restricted to Executive Director and Website Administrator roles.
                 </p>
               )}
             </div>
 
-            {/* Verified Impact Baseline Controls (D6) */}
             <div className="rounded-2xl border border-border bg-white p-6 space-y-4">
               <h2 className="font-serif text-xl font-bold text-emerald-950">
-                Verified Homepage Impact Indicators (D6 Rule)
+                Homepage Verified Impact Indicators
               </h2>
               <p className="text-xs text-ink-muted">
-                Article, research, campaign, and active state chapter counts are calculated automatically from verified published records. Organisational partnership and volunteer baselines are managed below.
+                Disabled by default until baseline organisational figures are formally verified.
               </p>
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <input
@@ -940,12 +851,12 @@ export function AdminDashboardClient({
                   checked={showImpact}
                   onChange={(e) => setShowImpact(e.target.checked)}
                 />
-                <span>Display Verified Impact Strip on Homepage</span>
+                <span>Display Verified Impact Indicators on Homepage</span>
               </label>
 
               <div className="grid grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block font-medium text-ink-muted">Partnerships</label>
+                  <label className="block text-ink-muted">Partnerships</label>
                   <input
                     type="number"
                     min={0}
@@ -956,7 +867,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-ink-muted">Active Volunteers</label>
+                  <label className="block text-ink-muted">Volunteers</label>
                   <input
                     type="number"
                     min={0}
@@ -967,7 +878,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-ink-muted">Community Drives</label>
+                  <label className="block text-ink-muted">Community Drives</label>
                   <input
                     type="number"
                     min={0}
@@ -992,34 +903,38 @@ export function AdminDashboardClient({
                         verifiedActiveVolunteersCount: volunteersCount,
                         verifiedCommunityActivitiesCount: activitiesCount
                       },
-                      "Verified impact indicator baselines updated."
+                      "Impact settings updated."
                     )
                   }
                   className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory"
                 >
-                  Save Verified Impact Baselines
+                  Save Settings
                 </button>
               )}
             </div>
           </div>
 
-          {/* Governance Audit Trail */}
-          <div className="lg:col-span-6 rounded-2xl border border-border bg-white p-6">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-emerald-950">
-              <History className="h-4 w-4 text-terracotta" />
-              <span>Editorial & Security Audit Trail</span>
-            </div>
-            <div className="mt-4 divide-y divide-border max-h-[460px] overflow-y-auto">
-              {db.auditLog.slice(0, 20).map((entry) => (
-                <div key={entry.id} className="py-3 text-xs">
-                  <p className="font-semibold text-ink">{entry.action}</p>
-                  <p className="text-ink-muted mt-0.5">Target: {entry.targetTitle}</p>
-                  <p className="font-mono text-[11px] text-ink-subtle mt-0.5">
-                    {entry.actorName} ({entry.actorRole}) · {new Date(entry.timestamp).toLocaleString("en-GB")}
-                  </p>
-                </div>
-              ))}
-            </div>
+          <div className="rounded-2xl border border-border bg-white p-6">
+            <h2 className="font-serif text-xl font-bold text-emerald-950">
+              Audit Log
+            </h2>
+            {db.auditLog.length === 0 ? (
+              <p className="mt-4 text-xs text-ink-muted">
+                Administrative and editorial actions recorded during active sessions appear here.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-border max-h-[420px] overflow-y-auto">
+                {db.auditLog.slice(0, 20).map((entry) => (
+                  <div key={entry.id} className="py-3 text-xs">
+                    <p className="font-semibold text-ink">{entry.action}</p>
+                    <p className="text-ink-muted mt-0.5">{entry.targetTitle}</p>
+                    <p className="font-mono text-[11px] text-ink-subtle mt-0.5">
+                      {entry.actorName} · {new Date(entry.timestamp).toLocaleString("en-GB")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

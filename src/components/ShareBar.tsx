@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Share2, Check, MessageCircle } from "lucide-react";
+import { Check } from "lucide-react";
 
 export function ShareBar({
   title,
@@ -22,53 +22,49 @@ export function ShareBar({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback no-op
+      // No-op fallback
     }
   }
 
   return (
-    <div className="no-print flex flex-wrap items-center gap-2 py-3 border-y border-border">
-      <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-ink-muted mr-1">
-        <Share2 className="w-3.5 h-3.5" />
-        Distribute:
-      </span>
+    <div className="no-print flex flex-wrap items-center gap-2.5 py-4 border-y border-border/80 text-xs">
+      <span className="text-ink-subtle mr-1">Share:</span>
       <a
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-3.5 py-1.5 text-xs font-semibold text-ivory hover:bg-emerald-800 transition"
+        className="rounded-md bg-emerald-900 px-3 py-1.5 font-medium text-ivory hover:bg-emerald-800 transition"
       >
-        <MessageCircle className="w-3.5 h-3.5" />
-        <span>Share on WhatsApp</span>
+        WhatsApp
       </a>
       <a
         href={xUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-border-strong bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-emerald-900 transition"
+        className="rounded-md border border-border px-3 py-1.5 font-medium text-ink-muted hover:border-emerald-900 hover:text-ink transition"
       >
-        Post on X
+        X
       </a>
       <a
         href={linkedInUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-border-strong bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-emerald-900 transition"
+        className="rounded-md border border-border px-3 py-1.5 font-medium text-ink-muted hover:border-emerald-900 hover:text-ink transition"
       >
         LinkedIn
       </a>
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex items-center gap-1 rounded-full border border-border-strong bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-emerald-900 transition"
+        className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 font-medium text-ink-muted hover:border-emerald-900 hover:text-ink transition"
       >
         {copied ? (
           <>
-            <Check className="w-3.5 h-3.5 text-emerald-800" />
-            <span>Link Copied</span>
+            <Check className="h-3.5 w-3.5 text-emerald-800" />
+            <span>Copied</span>
           </>
         ) : (
-          <span>Copy Link</span>
+          <span>Copy link</span>
         )}
       </button>
     </div>

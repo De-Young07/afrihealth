@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Megaphone, CheckCircle2, Handshake, MapPin } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getCampaignBySlug } from "@/lib/db";
 import { ShareBar } from "@/components/ShareBar";
 
@@ -32,102 +32,71 @@ export default async function CampaignDetailPage({
   if (!camp) notFound();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
       <Link
         href="/advocacy"
-        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-emerald-900 hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-emerald-950"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to Advocacy Campaigns</span>
+        <span>Advocacy</span>
       </Link>
 
-      <header className="rounded-3xl border border-border bg-white p-6 sm:p-9 shadow-editorial">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-terracotta">
-            <Megaphone className="h-4 w-4" />
-            {camp.focusArea}
-          </span>
-          <span className="rounded-full bg-emerald-900 px-3 py-1 font-mono text-xs font-semibold text-ivory">
-            {camp.status}
-          </span>
-        </div>
-
-        <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-bold text-emerald-950">
+      <header className="mt-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+          {camp.focusArea} · {camp.status}
+        </p>
+        <h1 className="mt-3 font-serif text-3xl sm:text-5xl font-bold leading-[1.15] text-emerald-950">
           {camp.title}
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-ink-muted">{camp.summary}</p>
+        <p className="mt-5 text-lg leading-relaxed text-ink-muted">
+          {camp.summary}
+        </p>
+        <p className="mt-4 text-xs text-ink-subtle">
+          <strong className="text-ink-muted">Institutional Focus:</strong> {camp.policyTarget}
+        </p>
 
-        <div className="mt-5 rounded-xl bg-ivory p-4 text-xs text-ink">
-          <p>
-            <strong>Primary Institutional & Policy Target:</strong> {camp.policyTarget}
-          </p>
-          <p className="mt-1.5 inline-flex items-center gap-1 text-ink-muted">
-            <MapPin className="h-3.5 w-3.5 text-emerald-800" />
-            <span>Active Focus Regions: {camp.regions.join(", ")}</span>
-          </p>
-        </div>
-
-        <div className="mt-5">
-          <ShareBar title={`${camp.title} — AfriHealth Watch Advocacy`} path={`/advocacy/${camp.slug}`} />
+        <div className="mt-6">
+          <ShareBar title={`${camp.title} — AfriHealth Watch`} path={`/advocacy/${camp.slug}`} />
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-white p-6">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-950">
-            Policy Recommendations & Demands
+      <div className="mt-12 space-y-12 text-base leading-[1.8] text-ink">
+        <section>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-emerald-900">
+            Policy Recommendations
           </h2>
-          <ul className="mt-4 space-y-3 text-sm text-ink">
+          <ul className="mt-4 space-y-3">
             {camp.keyDemands.map((demand, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-800 shrink-0" />
+              <li key={idx} className="flex items-start gap-3">
+                <span className="mt-2.5 h-1.5 w-1.5 rounded-full bg-terracotta shrink-0" />
                 <span>{demand}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
 
-        <div className="rounded-2xl border border-border bg-white p-6">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-terracotta">
-            Verified Outcomes & Milestones
+        <section className="border-t border-border pt-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+            Statement · {camp.latestStatement.date}
+          </p>
+          <h2 className="mt-2 font-serif text-2xl font-bold text-emerald-950">
+            {camp.latestStatement.title}
           </h2>
-          <ul className="mt-4 space-y-3 text-sm text-ink">
-            {camp.outcomesToDate.map((outcome, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <span className="mt-1.5 h-2 w-2 rounded-full bg-terracotta shrink-0" />
-                <span>{outcome}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+          <p className="mt-3 text-ink-muted">{camp.latestStatement.excerpt}</p>
+        </section>
 
-      <section className="rounded-2xl border border-border bg-ivory-warm p-6 sm:p-8">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-terracotta-dark">
-          Official Press & Policy Statement · {camp.latestStatement.date}
-        </p>
-        <h2 className="mt-2 font-serif text-2xl font-bold text-emerald-950">
-          {camp.latestStatement.title}
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-ink">
-          {camp.latestStatement.excerpt}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <section className="border-t border-border pt-8 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-ink-muted">
+            Interested in collaborating on this advocacy priority?
+          </p>
           <Link
-            href="/get-involved"
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-800"
+            href="/get-involved#partner"
+            className="rounded-lg bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-800"
           >
-            <Handshake className="h-4 w-4" />
-            <span>Endorse or Partner on This Campaign</span>
+            Collaborate With Us
           </Link>
-          <Link
-            href="/contact"
-            className="inline-flex items-center rounded-lg border border-border-strong bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-emerald-900"
-          >
-            Media & Coalition Enquiries
-          </Link>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </article>
   );
 }

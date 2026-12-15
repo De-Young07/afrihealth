@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import { INITIAL_DATABASE } from "./seed";
 import {
@@ -9,25 +10,41 @@ import {
   ResearchPublication
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL ? os.tmpdir() : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "afrihealthwatch-db.json");
+
+let memoryFallbackDb: DatabaseSchema | null = null;
 
 export async function readDatabase(): Promise<DatabaseSchema> {
   try {
     const raw = await fs.readFile(DB_FILE, "utf-8");
     return JSON.parse(raw) as DatabaseSchema;
   } catch {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(DB_FILE, JSON.stringify(INITIAL_DATABASE, null, 2), "utf-8");
-    return structuredClone(INITIAL_DATABASE);
+    if (memoryFallbackDb) {
+      return structuredClone(memoryFallbackDb);
+    }
+    const fresh = structuredClone(INITIAL_DATABASE);
+    try {
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      await fs.writeFile(DB_FILE, JSON.stringify(fresh, null, 2), "utf-8");
+    } catch {
+      memoryFallbackDb = structuredClone(fresh);
+    }
+    return fresh;
   }
 }
 
 export async function writeDatabase(db: DatabaseSchema): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tempFile = `${DB_FILE}.tmp`;
-  await fs.writeFile(tempFile, JSON.stringify(db, null, 2), "utf-8");
-  await fs.rename(tempFile, DB_FILE);
+  memoryFallbackDb = structuredClone(db);
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tempFile = `${DB_FILE}.tmp`;
+    await fs.writeFile(tempFile, JSON.stringify(db, null, 2), "utf-8");
+    await fs.rename(tempFile, DB_FILE);
+  } catch {
+    // Ephemeral / read-only serverless environment: retained in memoryFallbackDb
+  }
 }
 
 export async function getPublishedArticles(): Promise<Article[]> {
