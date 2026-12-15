@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF8F5;
+    color: #121816;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: #FAF8F5;
+    color: #121816;
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: #0B3B2E;
+    color: #FAF8F5;
+  }
+}
+
+/* Subtle Pan-African woven geometric rule accent */
+.african-accent-bar {
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    #0B3B2E 0px,
+    #0B3B2E 32px,
+    #C2542D 32px,
+    #C2542D 44px,
+    #B8860B 44px,
+    #B8860B 52px
+  );
+}
+
+.editorial-dropcap::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 3.4rem;
+  line-height: 0.85;
+  padding-right: 0.6rem;
+  padding-top: 0.2rem;
+  font-weight: 700;
+  color: #0B3B2E;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
