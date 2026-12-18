@@ -10,35 +10,41 @@ const config: Config = {
     extend: {
       colors: {
         ivory: {
-          DEFAULT: "#FAF8F5",
-          warm: "#F2EDE4",
-          subtle: "#EAE3D7"
+          DEFAULT: "#F7F9FC",
+          warm: "#EEF3FA",
+          subtle: "#E2EAF6"
         },
         emerald: {
-          950: "#06231B",
-          900: "#0B3B2E",
-          800: "#11513F",
-          700: "#176B53",
-          100: "#E3F1EC",
-          50: "#F2F8F6"
+          950: "#01126B",
+          900: "#011A99",
+          800: "#0B34B4",
+          700: "#1C4ED8",
+          100: "#DCE6FA",
+          50: "#EFF4FD"
+        },
+        gold: {
+          DEFAULT: "#FCD403",
+          hover: "#E5BE00",
+          soft: "#FEF9D7",
+          ink: "#7A5E00"
         },
         terracotta: {
-          DEFAULT: "#C2542D",
-          dark: "#9E3E1C",
-          light: "#FCEEE8"
+          DEFAULT: "#0B34B4",
+          dark: "#991B1B",
+          light: "#FEE2E2"
         },
         ochre: {
-          DEFAULT: "#B8860B",
-          light: "#FDF6E2"
+          DEFAULT: "#8A6A00",
+          light: "#FEF9D7"
         },
         ink: {
-          DEFAULT: "#121816",
-          muted: "#44514C",
-          subtle: "#6B7873"
+          DEFAULT: "#0A1330",
+          muted: "#3D4B6E",
+          subtle: "#627094"
         },
         border: {
-          DEFAULT: "#DCD6CA",
-          strong: "#BFB7A8"
+          DEFAULT: "#D8E1F0",
+          strong: "#B8C6E0"
         }
       },
       fontFamily: {
@@ -47,7 +53,7 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Consolas", "monospace"]
       },
       boxShadow: {
-        editorial: "0 1px 2px rgba(18, 24, 22, 0.04), 0 8px 24px -4px rgba(18, 24, 22, 0.06)"
+        editorial: "0 1px 2px rgba(1, 18, 107, 0.05), 0 10px 28px -6px rgba(1, 26, 153, 0.08)"
       }
     }
   },

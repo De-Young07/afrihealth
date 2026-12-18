@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink
 } from "lucide-react";
+import { BrandMark } from "./BrandMark";
 import {
   ArticleCategory,
   DatabaseSchema,
@@ -131,15 +132,20 @@ export function AdminDashboardClient({
   if (!session) {
     return (
       <div className="mx-auto max-w-md px-5 py-20 sm:px-8">
-        <div className="rounded-2xl border border-border bg-white p-8 shadow-editorial">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-900">
-            <Lock className="h-3.5 w-3.5 text-terracotta" />
-            <span>Editorial CMS</span>
+        <div className="rounded-2xl border border-border border-t-4 border-t-gold bg-white p-8 shadow-editorial">
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-11 w-11 shrink-0" />
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-900">
+                <Lock className="h-3.5 w-3.5 text-emerald-800" />
+                <span>Editorial CMS</span>
+              </div>
+              <h1 className="mt-0.5 font-serif text-2xl font-bold text-emerald-950">
+                Staff Sign-In
+              </h1>
+            </div>
           </div>
-          <h1 className="mt-2 font-serif text-2xl font-bold text-emerald-950">
-            Staff Sign-In
-          </h1>
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
             Authorised access for AfriHealth Watch editorial, research, coordination, and administrative desks.
           </p>
 
@@ -223,14 +229,17 @@ export function AdminDashboardClient({
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 space-y-10">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-8">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
-            {perms.label} · 2FA Verified
-          </p>
-          <h1 className="mt-1 font-serif text-3xl font-bold text-emerald-950">
-            {session.name}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">{perms.description}</p>
+        <div className="flex items-start gap-3.5">
+          <BrandMark className="h-11 w-11 shrink-0 mt-1" />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+              {perms.label} · 2FA Verified
+            </p>
+            <h1 className="mt-1 font-serif text-3xl font-bold text-emerald-950">
+              {session.name}
+            </h1>
+            <p className="mt-1 text-sm text-ink-muted">{perms.description}</p>
+          </div>
         </div>
 
         <button

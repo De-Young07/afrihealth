@@ -27,12 +27,21 @@ export const metadata: Metadata = {
     siteName: "AfriHealth Watch",
     title: "AfriHealth Watch — Informing Africa. Advancing Health. Strengthening Advocacy.",
     description:
-      "Credible health journalism, peer-reviewed policy briefs, public health campaigns, and community mobilisation across Nigeria and Africa."
+      "Credible health journalism, peer-reviewed policy briefs, public health campaigns, and community mobilisation across Nigeria and Africa.",
+    images: [
+      {
+        url: "/brand/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "AfriHealth Watch"
+      }
+    ]
   },
   twitter: {
     card: "summary_large_image",
     title: "AfriHealth Watch",
-    description: "Informing Africa. Advancing Health. Strengthening Advocacy."
+    description: "Informing Africa. Advancing Health. Strengthening Advocacy.",
+    images: ["/brand/og-image.png"]
   },
   alternates: {
     canonical: "https://afrihealthwatch.com.ng"

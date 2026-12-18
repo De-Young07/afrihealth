@@ -59,16 +59,16 @@ export default function GetInvolvedPage() {
 
           <div
             id="partner"
-            className="rounded-2xl bg-emerald-950 p-7 text-ivory scroll-mt-28 space-y-3"
+            className="rounded-2xl bg-emerald-900 border-t-4 border-gold p-7 text-ivory scroll-mt-28 space-y-3 shadow-editorial"
           >
-            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-100/80">
+            <p className="text-xs font-semibold uppercase tracking-widest text-gold">
               Partnerships &amp; Support
             </p>
             <h2 className="font-serif text-xl font-bold text-white">
               Institutional Support &amp; Collaboration
             </h2>
-            <p className="text-xs leading-relaxed text-ivory/80">
-              AfriHealth Watch coordinates research grants, programme sponsorships, and institutional partnerships directly through verified organisational channels. Select <em>&ldquo;Institutional Partnership &amp; Support&rdquo;</em> in the form or call <strong className="font-mono">+234 817 996 9112</strong>.
+            <p className="text-xs leading-relaxed text-white/85">
+              AfriHealth Watch coordinates research grants, programme sponsorships, and institutional partnerships directly through verified organisational channels. Select <em>&ldquo;Institutional Partnership &amp; Support&rdquo;</em> in the form or call <strong className="font-mono text-gold">+234 817 996 9112</strong>.
             </p>
           </div>
         </div>

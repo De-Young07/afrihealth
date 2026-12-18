@@ -11,36 +11,37 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: #FAF8F5;
-    color: #121816;
+    background-color: #F7F9FC;
+    color: #0A1330;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    background-color: #FAF8F5;
-    color: #121816;
+    background-color: #F7F9FC;
+    color: #0A1330;
     font-family: var(--font-sans);
   }
 
   ::selection {
-    background-color: #0B3B2E;
-    color: #FAF8F5;
+    background-color: #011A99;
+    color: #FCD403;
   }
 }
 
-/* Subtle Pan-African woven geometric rule accent */
+/* Signature AfriHealth Watch Cobalt & Gold Brand Bar */
 .african-accent-bar {
-  height: 4px;
-  background: repeating-linear-gradient(
-    90deg,
-    #0B3B2E 0px,
-    #0B3B2E 32px,
-    #C2542D 32px,
-    #C2542D 44px,
-    #B8860B 44px,
-    #B8860B 52px
-  );
+  height: 3px;
+  background: linear-gradient(90deg, #011A99 0%, #0B34B4 65%, #FCD403 65%, #FCD403 100%);
+}
+
+/* Hide scrollbars cleanly for horizontal mobile nav strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .editorial-dropcap::first-letter {
@@ -51,7 +52,7 @@
   padding-right: 0.6rem;
   padding-top: 0.2rem;
   font-weight: 700;
-  color: #0B3B2E;
+  color: #011A99;
 }
 
 @media print {

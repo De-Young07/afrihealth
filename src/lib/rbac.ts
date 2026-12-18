@@ -135,7 +135,7 @@ export const WORKFLOW_STAGE_LABELS: Record<
   medical_review: {
     label: "4. Medical / SME Review",
     stepNumber: 4,
-    badgeClass: "bg-terracotta-light text-terracotta-dark border-terracotta/40",
+    badgeClass: "bg-gold-soft text-gold-ink border-gold",
     description: "Clinical or epidemiological accuracy verification requested"
   },
   approved: {
