@@ -111,7 +111,7 @@ export default async function PublicationDetailPage({
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-800 transition"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Download Offline Brief</span>
+            <span>Download Summary</span>
           </a>
         </div>
 

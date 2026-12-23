@@ -241,7 +241,10 @@ export function AdminDashboardClient({
     router.refresh();
   }
 
-  async function runAdminAction(payload: Record<string, unknown>, successMsg: string) {
+  async function runAdminAction(
+    payload: Record<string, unknown>,
+    successMsg: string
+  ): Promise<boolean> {
     setBusy(true);
     setFeedback("");
     setFeedbackLink(null);
@@ -255,14 +258,17 @@ export function AdminDashboardClient({
       const data = await res.json();
       if (!res.ok) {
         setFeedback(`Error: ${data.error || "Action rejected."}`);
+        return false;
       } else {
         setFeedback(data.summary || data.detail || successMsg);
         if (data.liveUrl) setFeedbackLink(String(data.liveUrl));
         if (data.warning) setStorageWarning(String(data.warning));
         router.refresh();
+        return !data.warning;
       }
     } catch {
       setFeedback("Error: Network request failed.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -401,13 +407,25 @@ export function AdminDashboardClient({
       {/* Storage & AI Co-Pilot Status Bar */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div
-          className={`rounded-xl border px-4 py-3 text-xs ${
+          className={`rounded-xl border px-4 py-3 text-xs flex items-center justify-between gap-3 ${
             storageInfo.persistentOnVercel
               ? "border-emerald-800/30 bg-emerald-50 text-emerald-950"
               : "border-gold bg-gold-soft text-gold-ink"
           }`}
         >
-          <strong>Storage:</strong> {storageInfo.label}
+          <span>
+            <strong>Storage:</strong> {storageInfo.label}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              runAdminAction({ action: "test_storage" }, "Storage probe completed.")
+            }
+            className="shrink-0 rounded-md border border-emerald-900/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-950 hover:border-emerald-900"
+          >
+            Test Write
+          </button>
         </div>
         <div
           className={`rounded-xl border px-4 py-3 text-xs ${
@@ -882,7 +900,7 @@ export function AdminDashboardClient({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await runAdminAction(
+            const saved = await runAdminAction(
               {
                 action: "create_article",
                 title: artTitle,
@@ -896,13 +914,15 @@ export function AdminDashboardClient({
                 requiresMedicalDisclaimer: artMedicalDisclaimer,
                 submitImmediately: true
               },
-              "Story submitted for editorial review."
+              "Story submitted to Stage 2 (Review Queue). Click 'Published Live' in Editorial Queue to publish."
             );
-            setArtTitle("");
-            setArtSubtitle("");
-            setArtTakeaways("");
-            setArtBody("");
-            setActiveTab("editorial");
+            if (saved) {
+              setArtTitle("");
+              setArtSubtitle("");
+              setArtTakeaways("");
+              setArtBody("");
+              setActiveTab("editorial");
+            }
           }}
           className="rounded-2xl border border-border bg-white p-8 space-y-5 max-w-3xl"
         >
@@ -1020,7 +1040,7 @@ export function AdminDashboardClient({
                 type="button"
                 disabled={busy || artTitle.trim().length < 8 || artBody.trim().length < 40}
                 onClick={async () => {
-                  await runAdminAction(
+                  const saved = await runAdminAction(
                     {
                       action: "create_article",
                       title: artTitle,
@@ -1036,11 +1056,13 @@ export function AdminDashboardClient({
                     },
                     "Story published live to /news and Homepage!"
                   );
-                  setArtTitle("");
-                  setArtSubtitle("");
-                  setArtTakeaways("");
-                  setArtBody("");
-                  setActiveTab("editorial");
+                  if (saved) {
+                    setArtTitle("");
+                    setArtSubtitle("");
+                    setArtTakeaways("");
+                    setArtBody("");
+                    setActiveTab("editorial");
+                  }
                 }}
                 className="rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-800 disabled:opacity-50 border-b-2 border-gold"
               >

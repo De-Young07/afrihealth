@@ -5,7 +5,7 @@ import {
   getCurrentStaffSession,
   ROLE_METADATA
 } from "@/lib/auth";
-import { readDatabase, slugify, writeDatabase } from "@/lib/db";
+import { readDatabase, slugify, testCloudStorageConnection, writeDatabase } from "@/lib/db";
 import { pingIndexNow, runAutonomousIntelligenceCycle } from "@/lib/autonomy";
 import { analyzeArticleEditorialAndSeo, triageAndDraftInboxReply } from "@/lib/llm";
 import { getCanonicalBase } from "@/lib/seo";
@@ -317,7 +317,7 @@ export async function POST(request: Request) {
       methodology: String(body.methodology || "Documentary policy review and stakeholder analysis.").trim(),
       keyFindings: String(body.keyFindings || executiveSummary).split(/\n+/).map((x) => x.trim()).filter(Boolean),
       policyRecommendations: String(body.policyRecommendations || "Publish quarterly implementation updates.").split(/\n+/).map((x) => x.trim()).filter(Boolean),
-      fileSizeLabel: "Low-Bandwidth Text Brief",
+      fileSizeLabel: "Downloadable Brief",
       citationText: `${session.name}. (2026). ${title} (${reportCode}). AfriHealth Watch.`,
       downloads: 0
     });
@@ -520,6 +520,15 @@ export async function POST(request: Request) {
     });
     await writeDatabase(db);
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "test_storage") {
+    const probe = await testCloudStorageConnection();
+    return NextResponse.json({
+      ok: probe.ok,
+      detail: probe.detail,
+      warning: probe.ok ? undefined : probe.detail
+    });
   }
 
   if (action === "ai_assist_article") {

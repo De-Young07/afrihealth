@@ -15,26 +15,26 @@ const DATA_DIR = IS_VERCEL ? os.tmpdir() : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "afrihealthwatch-db.json");
 const KV_KEY = "afrihealthwatch:db:v1";
 
+function cleanEnv(val: string | undefined): string {
+  return (val || "").trim().replace(/^["']|["']$/g, "");
+}
+
 function getKvConfig() {
-  const url = (
-    process.env.UPSTASH_REDIS_REST_URL ||
-    process.env.KV_REST_API_URL ||
-    process.env.REDIS_REST_API_URL ||
-    ""
-  ).trim();
-  const token = (
-    process.env.UPSTASH_REDIS_REST_TOKEN ||
-    process.env.KV_REST_API_TOKEN ||
-    process.env.REDIS_REST_API_TOKEN ||
-    ""
-  ).trim();
+  const url =
+    cleanEnv(process.env.UPSTASH_REDIS_REST_URL) ||
+    cleanEnv(process.env.KV_REST_API_URL) ||
+    cleanEnv(process.env.REDIS_REST_API_URL);
+  const token =
+    cleanEnv(process.env.UPSTASH_REDIS_REST_TOKEN) ||
+    cleanEnv(process.env.KV_REST_API_TOKEN) ||
+    cleanEnv(process.env.REDIS_REST_API_TOKEN);
   return { url, token };
 }
 
 function getSupabaseConfig() {
   return {
-    url: (process.env.SUPABASE_URL || "").trim(),
-    serviceKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim()
+    url: cleanEnv(process.env.SUPABASE_URL),
+    serviceKey: cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
   };
 }
 
@@ -135,14 +135,70 @@ async function writeToKv(db: DatabaseSchema): Promise<{ ok: boolean; error?: str
       body: JSON.stringify(["SET", KV_KEY, JSON.stringify(db)]),
       cache: "no-store"
     });
+    const text = await res.text().catch(() => "");
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, error: `Upstash HTTP ${res.status}: ${text.slice(0, 120)}` };
+      return { ok: false, error: `Upstash HTTP ${res.status}: ${text.slice(0, 140)}` };
+    }
+    try {
+      const parsed = JSON.parse(text) as { error?: string; result?: string };
+      if (parsed.error) {
+        return { ok: false, error: `Upstash Redis error: ${parsed.error}` };
+      }
+    } catch {
+      // Non-JSON 200
     }
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Upstash network error" };
   }
+}
+
+export async function testCloudStorageConnection(): Promise<{
+  ok: boolean;
+  detail: string;
+}> {
+  const kv = getKvConfig();
+  if (kv.url && kv.token) {
+    try {
+      const probeKey = "afrihealthwatch:healthcheck";
+      const probeVal = `ok-${Date.now()}`;
+      const setRes = await fetch(kv.url.replace(/\/$/, ""), {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${kv.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(["SET", probeKey, probeVal]),
+        cache: "no-store"
+      });
+      const setText = await setRes.text();
+      if (!setRes.ok) {
+        return { ok: false, detail: `Upstash SET failed (HTTP ${setRes.status}): ${setText.slice(0, 140)}` };
+      }
+      const setJson = JSON.parse(setText) as { error?: string; result?: string };
+      if (setJson.error) {
+        return { ok: false, detail: `Upstash SET rejected: ${setJson.error} (check that you used the Read-Write token, not READ_ONLY token)` };
+      }
+
+      const getRes = await fetch(kv.url.replace(/\/$/, ""), {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${kv.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(["GET", probeKey]),
+        cache: "no-store"
+      });
+      const getJson = (await getRes.json()) as { result?: string; error?: string };
+      if (getJson.result === probeVal) {
+        return { ok: true, detail: "Upstash Redis Read + Write verified OK! Posts and edits will persist permanently." };
+      }
+      return { ok: false, detail: `Upstash GET mismatch: ${JSON.stringify(getJson)}` };
+    } catch (err) {
+      return { ok: false, detail: `Upstash connection error: ${err instanceof Error ? err.message : "unknown"}` };
+    }
+  }
+  return { ok: false, detail: "No Upstash Redis REST env vars detected on this server." };
 }
 
 async function readFromSupabase(): Promise<DatabaseSchema | null> {

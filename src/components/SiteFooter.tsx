@@ -20,7 +20,7 @@ export async function SiteFooter() {
               Public Health Briefing
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-white/80">
-              Periodic health journalism, open-access policy briefs, and fellowship updates formatted for low-bandwidth reading.
+              Health journalism, open-access policy briefs, and public health dispatches from across Africa.
             </p>
           </div>
           <div className="lg:col-span-7 rounded-2xl bg-white p-5 text-ink shadow-editorial">
@@ -125,7 +125,7 @@ export async function SiteFooter() {
                 <li><Link href="/editorial-policy" className="hover:text-gold">Editorial Policy</Link></li>
                 <li><Link href="/privacy-policy" className="hover:text-gold">Privacy (NDPA)</Link></li>
                 <li><Link href="/terms" className="hover:text-gold">Terms of Use</Link></li>
-                <li><Link href="/admin" className="hover:text-gold">Editorial CMS</Link></li>
+                <li><Link href="/admin" className="hover:text-gold">Staff Portal</Link></li>
               </ul>
             </div>
           </div>

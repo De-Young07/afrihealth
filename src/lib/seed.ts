@@ -339,7 +339,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
         "Ring-fence routine maintenance lines for vaccine cold-chain, clean water supply, and delivery-room lighting.",
         "Strengthen constructive feedback channels between Ward Development Committees and local health authorities."
       ],
-      fileSizeLabel: "Low-Bandwidth Text Brief",
+      fileSizeLabel: "Downloadable Brief",
       citationText: "AfriHealth Watch Research & Policy Desk. (2026). Sub-National Primary Healthcare Accountability: Core Indicators for Civic & Journalism Tracking (AHW-PB-2026-01). AfriHealth Watch.",
       downloads: 0
     },
@@ -348,7 +348,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       slug: "low-bandwidth-public-health-communication-standards",
       reportCode: "AHW-PB-2026-02",
       title: "Designing Public Health Risk Communication for Mobile-First African Audiences",
-      subtitle: "Editorial and formatting standards for delivering verified outbreak and prevention guidance across low-bandwidth networks.",
+      subtitle: "Editorial and publishing standards for delivering verified outbreak and prevention guidance across mobile networks.",
       type: "Policy Paper",
       authors: ["AfriHealth Watch Editorial & Research Desks"],
       medicalOrPeerReviewer: "AfriHealth Watch Policy & Clinical Review Panel",
@@ -357,19 +357,19 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       regionsCovered: ["Mobile-First & Peri-Urban Communities"],
       tags: ["Health Communication", "Misinformation", "Mobile Accessibility"],
       workflowStage: "published",
-      executiveSummary: "During public health emergencies, multi-megabyte PDF advisories rarely reach prepaid mobile-data users as fast as unverified forwarded messages. This paper sets out HTML-first, clearly dated, clinically attributed publishing standards for African health media and advocacy institutions.",
-      methodology: "Review of digital risk-communication best practices, mobile web performance constraints on 3G networks, and editorial transparency standards.",
+      executiveSummary: "During public health emergencies, heavy document advisories rarely reach mobile readers as quickly as unverified forwarded messages. This paper sets out clear, dated, clinically attributed publishing standards for African health media and advocacy institutions.",
+      methodology: "Review of digital risk-communication best practices, mobile web performance constraints, and editorial transparency standards.",
       keyFindings: [
-        "Lightweight HTML summaries (<200 KB) with clear publication timestamps dramatically lower data barriers compared with large PDF-only releases.",
+        "Fast-loading digital briefs with clear publication timestamps significantly lower access barriers compared with oversized PDF-only releases.",
         "Visible clinical review attribution and transparent correction logs reinforce institutional credibility.",
-        "Pairing concise shareable text dispatches with local-language community radio outreach widens equitable access."
+        "Pairing concise shareable dispatches with local-language community radio outreach widens equitable access."
       ],
       policyRecommendations: [
-        "Publish all public health advisories and policy briefs in fast-loading HTML alongside compact offline downloads.",
+        "Publish public health advisories and policy briefs in accessible web formats alongside compact offline summaries.",
         "Include explicit publication dates, update logs, and medical disclaimers on all public health guidance.",
         "Collaborate with local radio and community health educators to translate verified briefs into major regional languages."
       ],
-      fileSizeLabel: "Low-Bandwidth Text Brief",
+      fileSizeLabel: "Downloadable Brief",
       citationText: "AfriHealth Watch Editorial & Research Desks. (2026). Designing Public Health Risk Communication for Mobile-First African Audiences (AHW-PB-2026-02). AfriHealth Watch.",
       downloads: 0
     }
@@ -463,7 +463,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       category: "Research Programme",
       status: "Ongoing",
       countryCode: "NG",
-      regions: ["Nigeria (Initial Focus)"],
+      regions: ["Nigeria"],
       timeline: "2026 – 2027",
       partners: ["Public Health Practitioners", "Contributing Health Journalists"],
       summary: "Combines evidence-based journalism and structured policy analysis to highlight both systemic bottlenecks and replicable successes in primary healthcare delivery.",
@@ -472,7 +472,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
         "Translate complex health financing policies into accessible public briefs.",
         "Connect community realities to constructive policy dialogue."
       ],
-      verifiedOutcome: "Editorial & policy indicator framework established for Version 1 launch."
+      verifiedOutcome: "Active editorial and primary healthcare policy accountability programme."
     },
     {
       id: "proj-02",
@@ -481,7 +481,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       category: "Capacity Building",
       status: "Ongoing",
       countryCode: "NG",
-      regions: ["Pan-African Intake (Starting in Nigeria)"],
+      regions: ["Nigeria & Pan-African Network"],
       timeline: "Open Intake",
       partners: ["University Students", "Early-Career Health Writers", "Medical & Public Health Volunteers"],
       summary: "Provides structured opportunities for interns, volunteers, and contributing writers to collaborate on verified health reporting, research summaries, and community health awareness.",
@@ -490,7 +490,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
         "Pair student and early-career contributors with editorial and subject-matter review.",
         "Build state-by-state community health engagement capacity."
       ],
-      verifiedOutcome: "Online application and NDPA-compliant onboarding intake active on afrihealthwatch.com.ng."
+      verifiedOutcome: "Ongoing fellowship, volunteer, and contributor intake across Nigeria and Africa."
     },
     {
       id: "proj-03",
@@ -502,13 +502,13 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       regions: ["Digital & Community Distribution"],
       timeline: "Ongoing",
       partners: ["Editorial Desk", "Clinical Review Contributors"],
-      summary: "Delivers concise, fast-loading preventive health explainers formatted for easy reading and WhatsApp sharing on low-bandwidth mobile connections.",
+      summary: "Delivers concise, verified preventive health explainers formatted for easy reading and sharing across mobile networks and community channels.",
       objectives: [
         "Counter health misinformation with dated, clinically reviewed guidance.",
-        "Keep public health briefs accessible under strict mobile data budgets.",
+        "Keep public health briefs accessible across mobile devices.",
         "Support community health educators with clear reference material."
       ],
-      verifiedOutcome: "Low-bandwidth HTML-first publication pipeline live."
+      verifiedOutcome: "Active digital and community public health briefing series."
     }
   ],
   team: [
@@ -545,7 +545,7 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       credentials: "Evidence Synthesis & Policy Briefs",
       countryCode: "NG",
       regionName: "Research Hub",
-      bio: "Develops health policy briefs, primary healthcare accountability frameworks, and low-bandwidth public health research publications.",
+      bio: "Develops health policy briefs, primary healthcare accountability frameworks, and open-access public health research publications.",
       focusAreas: ["Health Policy", "Health Financing", "Evidence Translation"]
     },
     {
@@ -569,13 +569,13 @@ export const INITIAL_DATABASE: DatabaseSchema = {
       credentials: "Security, NDPA Compliance & Archiving",
       countryCode: "NG",
       regionName: "Platform Operations",
-      bio: "Maintains website reliability, role-based access security, Nigeria Data Protection Act (NDPA) compliance, and organisational data portability.",
-      focusAreas: ["Platform Security", "NDPA Data Protection", "Low-Bandwidth Access"]
+      bio: "Maintains website reliability, role-based access security, Nigeria Data Protection Act (NDPA) compliance, and organisational archiving.",
+      focusAreas: ["Platform Security", "NDPA Data Protection", "Digital Accessibility"]
     },
     {
       id: "desk-chapters",
       name: "State & Regional Coordination Network",
-      roleTitle: "Country → Region → Chapter Mobilisation",
+      roleTitle: "Regional & State Chapter Mobilisation",
       group: "State Coordinators",
       systemRole: "state_coordinator",
       countryCode: "NG",

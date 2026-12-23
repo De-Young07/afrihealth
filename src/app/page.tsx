@@ -216,14 +216,14 @@ export default async function HomePage() {
                   href={`/research/${pub.slug}`}
                   className="text-emerald-900 hover:underline"
                 >
-                  Read HTML Paper →
+                  Read Policy Paper →
                 </Link>
                 <a
                   href={`/api/publications/${pub.slug}/download`}
                   className="inline-flex items-center gap-1.5 text-ink-muted hover:text-emerald-950"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download Brief</span>
+                  <span>Download Summary</span>
                 </a>
               </div>
             </article>

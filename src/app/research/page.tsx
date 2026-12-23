@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Research & Policy Publications",
   description:
-    "Open-access African public health research reports and policy briefs in low-bandwidth HTML and downloadable formats."
+    "Open-access African public health research reports, policy briefs, and primary healthcare analyses."
 };
 
 export default async function ResearchPage() {
@@ -25,7 +25,7 @@ export default async function ResearchPage() {
           Publications &amp; Policy Briefs
         </h1>
         <p className="mt-4 text-base leading-relaxed text-ink-muted">
-          Published HTML-first so practitioners, journalists, and policymakers on mobile connections can read full findings immediately, with lightweight offline text briefs available for download.
+          Open-access public health policy briefs, primary healthcare analyses, and evidence syntheses prepared for policymakers, clinicians, journalists, and civil society across Africa.
         </p>
       </div>
 
@@ -58,7 +58,7 @@ export default async function ResearchPage() {
                 className="inline-flex items-center gap-1.5 text-ink-muted hover:text-emerald-950"
               >
                 <Download className="h-4 w-4" />
-                <span>Download Offline Brief</span>
+                <span>Download Summary</span>
               </a>
             </div>
           </article>

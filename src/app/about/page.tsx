@@ -24,7 +24,7 @@ const CORE_VALUES = [
   },
   {
     title: "Accessible & Ethical Publishing",
-    body: "We design for fast mobile access on low-bandwidth connections while protecting personal data under the Nigeria Data Protection Act (NDPA)."
+    body: "We publish clear, accessible public health reporting for readers across every device while safeguarding personal data under the Nigeria Data Protection Act (NDPA)."
   }
 ];
 
@@ -101,11 +101,11 @@ export default function AboutPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-5 text-xs">
           {[
-            "01. Desk Submission",
-            "02. Editorial Review",
-            "03. Clinical / SME Check",
-            "04. Authorised Approval",
-            "05. Published + Audit Trail"
+            "01. Story & Research Filing",
+            "02. Editorial Fact-Checking",
+            "03. Clinical & Peer Review",
+            "04. Executive Sign-Off",
+            "05. Publication & Open Record"
           ].map((step) => (
             <div
               key={step}
