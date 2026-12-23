@@ -130,12 +130,12 @@ export default async function NewsPage({
                 {article.coverImageUrl && (
                   <Link
                     href={`/news/${article.slug}`}
-                    className="block mb-4 overflow-hidden rounded-xl border border-border"
+                    className="block mb-4 overflow-hidden rounded-xl border border-border bg-ivory-warm/50"
                   >
                     <img
                       src={article.coverImageUrl}
                       alt={article.coverImageCaption || article.title}
-                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                      className="w-full h-auto max-h-72 object-contain mx-auto"
                     />
                   </Link>
                 )}

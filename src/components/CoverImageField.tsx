@@ -111,11 +111,11 @@ export function CoverImageField({
 
       {imageUrl && (
         <div className="space-y-2.5 pt-1">
-          <div className="relative overflow-hidden rounded-lg border border-border bg-white">
+          <div className="relative overflow-hidden rounded-lg border border-border bg-ivory-warm/60 flex items-center justify-center">
             <img
               src={imageUrl}
               alt={caption || "Attached cover preview"}
-              className="aspect-[16/9] w-full object-cover max-h-56"
+              className="w-full h-auto max-h-72 object-contain"
             />
             <button
               type="button"

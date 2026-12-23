@@ -36,11 +36,11 @@ export default async function HomePage() {
             <div className="lg:col-span-7 flex flex-col justify-between">
               <div>
                 {leadStory.coverImageUrl && (
-                  <Link href={`/news/${leadStory.slug}`} className="block mb-6 overflow-hidden rounded-2xl border border-border">
+                  <Link href={`/news/${leadStory.slug}`} className="block mb-6 overflow-hidden rounded-2xl border border-border bg-ivory-warm/50">
                     <img
                       src={leadStory.coverImageUrl}
                       alt={leadStory.coverImageCaption || leadStory.title}
-                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.01]"
+                      className="w-full h-auto max-h-[460px] object-contain mx-auto"
                     />
                   </Link>
                 )}
@@ -208,11 +208,11 @@ export default async function HomePage() {
             >
               <div>
                 {pub.coverImageUrl && (
-                  <Link href={`/research/${pub.slug}`} className="block mb-5 overflow-hidden rounded-xl border border-border">
+                  <Link href={`/research/${pub.slug}`} className="block mb-5 overflow-hidden rounded-xl border border-border bg-ivory-warm/50">
                     <img
                       src={pub.coverImageUrl}
                       alt={pub.coverImageCaption || pub.title}
-                      className="aspect-[16/9] w-full object-cover"
+                      className="w-full h-auto max-h-72 object-contain mx-auto"
                     />
                   </Link>
                 )}

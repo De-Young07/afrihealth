@@ -35,12 +35,12 @@ export default async function ResearchPage() {
             {pub.coverImageUrl && (
               <Link
                 href={`/research/${pub.slug}`}
-                className="md:col-span-4 block overflow-hidden rounded-xl border border-border bg-white"
+                className="md:col-span-4 block overflow-hidden rounded-xl border border-border bg-ivory-warm/50"
               >
                 <img
                   src={pub.coverImageUrl}
                   alt={pub.coverImageCaption || pub.title}
-                  className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                  className="w-full h-auto max-h-72 object-contain mx-auto"
                 />
               </Link>
             )}

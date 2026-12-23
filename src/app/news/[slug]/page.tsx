@@ -130,11 +130,11 @@ export default async function ArticleDetailPage({
 
       {article.coverImageUrl && (
         <figure className="mt-8">
-          <div className="overflow-hidden rounded-2xl border border-border bg-white">
+          <div className="overflow-hidden rounded-2xl border border-border bg-ivory-warm/40">
             <img
               src={article.coverImageUrl}
               alt={article.coverImageCaption || article.title}
-              className="aspect-[16/9] w-full object-cover"
+              className="w-full h-auto max-h-[680px] object-contain mx-auto"
             />
           </div>
           {article.coverImageCaption && (
