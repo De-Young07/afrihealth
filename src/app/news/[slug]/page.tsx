@@ -3,7 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getArticleBySlug, getPublishedArticles } from "@/lib/db";
+import { getArticleBySlug, getPublishedArticles, readDatabase } from "@/lib/db";
+import {
+  buildBreadcrumbJsonLd,
+  buildDynamicOgUrl,
+  buildNewsArticleJsonLd,
+  getCanonicalBase
+} from "@/lib/seo";
 import { ShareBar } from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
@@ -14,16 +20,37 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const [article, db] = await Promise.all([getArticleBySlug(slug), readDatabase()]);
   if (!article) return { title: "Article Not Found" };
+  const base = getCanonicalBase(db.siteConfig.domain);
+  const title = article.seoTitle || article.title;
+  const description = article.seoDescription || article.excerpt;
+  const ogImage = buildDynamicOgUrl(
+    { title, category: article.category, dateline: article.locationDateline },
+    base
+  );
+
   return {
-    title: article.title,
-    description: article.excerpt,
+    title,
+    description,
+    keywords: article.tags,
+    alternates: { canonical: `${base}/news/${article.slug}` },
     openGraph: {
       type: "article",
-      title: article.title,
-      description: article.excerpt,
-      publishedTime: article.publishedAt
+      url: `${base}/news/${article.slug}`,
+      title,
+      description,
+      publishedTime: article.publishedAt,
+      modifiedTime: article.updatedAt || article.publishedAt,
+      section: article.category,
+      tags: article.tags,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage]
     }
   };
 }
@@ -34,14 +61,31 @@ export default async function ArticleDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const [article, db] = await Promise.all([getArticleBySlug(slug), readDatabase()]);
   if (!article) notFound();
 
   const allArticles = await getPublishedArticles();
   const related = allArticles.filter((a) => a.id !== article.id).slice(0, 3);
+  const newsJsonLd = buildNewsArticleJsonLd(article, db.siteConfig);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Home", path: "/" },
+      { name: "Health News", path: "/news" },
+      { name: article.title, path: `/news/${article.slug}` }
+    ],
+    db.siteConfig.domain
+  );
 
   return (
     <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(newsJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <Link
         href="/news"
         className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-emerald-950"

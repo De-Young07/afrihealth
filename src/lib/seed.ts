@@ -4,6 +4,8 @@ export const INITIAL_DATABASE: DatabaseSchema = {
   siteConfig: {
     organisationName: "AfriHealth Watch",
     tagline: "Informing Africa. Advancing Health. Strengthening Advocacy.",
+    missionSummary:
+      "AfriHealth Watch connects healthcare professionals, journalists, researchers, policymakers, and citizens around verified public health information, starting in Nigeria and structured for Pan-African collaboration.",
     domain: "https://afrihealthwatch.com.ng",
     officialPhone: "+234 817 996 9112",
     whatsappNumber: "2348179969112",
@@ -12,12 +14,23 @@ export const INITIAL_DATABASE: DatabaseSchema = {
     partnershipsEmail: "partnerships@afrihealthwatch.com.ng",
     researchEmail: "research@afrihealthwatch.com.ng",
     headquartersLocation: "Nigeria · Pan-African Network",
+    twitterUrl: "https://x.com/AfriHealthWatch",
+    instagramUrl: "https://instagram.com/AfriHealthWatch",
+    facebookUrl: "https://facebook.com/AfriHealthWatch",
+    linkedinUrl: "https://linkedin.com/company/afrihealth-watch",
     // Strictly disabled until baseline figures are formally verified (D6)
     showVerifiedImpactMetrics: false,
     verifiedPartnershipsCount: 0,
     verifiedActiveVolunteersCount: 0,
     verifiedCommunityActivitiesCount: 0,
     donationsEnabledInV1: false
+  },
+  autonomy: {
+    enabled: true,
+    autoSurveillanceDrafts: true,
+    autoIndexNowPing: true,
+    slaReviewHours: 48,
+    alerts: []
   },
   countries: [
     { code: "NG", name: "Nigeria", subdivisionLabel: "State", activeInV1: true },

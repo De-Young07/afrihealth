@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getCampaignBySlug } from "@/lib/db";
+import { getCampaignBySlug, readDatabase } from "@/lib/db";
+import {
+  buildBreadcrumbJsonLd,
+  buildDynamicOgUrl,
+  getCanonicalBase
+} from "@/lib/seo";
 import { ShareBar } from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +19,32 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const camp = await getCampaignBySlug(slug);
+  const [camp, db] = await Promise.all([getCampaignBySlug(slug), readDatabase()]);
   if (!camp) return { title: "Campaign Not Found" };
+  const base = getCanonicalBase(db.siteConfig.domain);
+  const title = `${camp.title} — Public Health Advocacy`;
+  const ogImage = buildDynamicOgUrl(
+    { title: camp.title, category: camp.focusArea, dateline: camp.status },
+    base
+  );
+
   return {
-    title: `${camp.title} — Public Health Advocacy`,
-    description: camp.summary
+    title,
+    description: camp.summary,
+    alternates: { canonical: `${base}/advocacy/${camp.slug}` },
+    openGraph: {
+      type: "article",
+      url: `${base}/advocacy/${camp.slug}`,
+      title,
+      description: camp.summary,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: camp.summary,
+      images: [ogImage]
+    }
   };
 }
 
@@ -28,11 +54,24 @@ export default async function CampaignDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const camp = await getCampaignBySlug(slug);
+  const [camp, db] = await Promise.all([getCampaignBySlug(slug), readDatabase()]);
   if (!camp) notFound();
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Home", path: "/" },
+      { name: "Advocacy", path: "/advocacy" },
+      { name: camp.title, path: `/advocacy/${camp.slug}` }
+    ],
+    db.siteConfig.domain
+  );
 
   return (
     <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <Link
         href="/advocacy"
         className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-emerald-950"

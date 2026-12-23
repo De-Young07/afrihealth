@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { readDatabase } from "@/lib/db";
+import { buildOrganizationJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://afrihealthwatch.com.ng"),
@@ -44,31 +46,20 @@ export const metadata: Metadata = {
     images: ["/brand/og-image.png"]
   },
   alternates: {
-    canonical: "https://afrihealthwatch.com.ng"
+    canonical: "https://afrihealthwatch.com.ng",
+    types: {
+      "application/rss+xml": "https://afrihealthwatch.com.ng/rss.xml"
+    }
   }
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const orgJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "NGO",
-    name: "AfriHealth Watch",
-    url: "https://afrihealthwatch.com.ng",
-    slogan: "Informing Africa. Advancing Health. Strengthening Advocacy.",
-    telephone: "+234 817 996 9112",
-    email: "info@afrihealthwatch.com.ng",
-    areaServed: ["Nigeria", "Africa"],
-    knowsAbout: [
-      "Public Health Journalism",
-      "Health Policy Advocacy",
-      "Primary Healthcare Research",
-      "Epidemic Preparedness"
-    ]
-  };
+  const db = await readDatabase();
+  const orgJsonLd = buildOrganizationJsonLd(db.siteConfig);
 
   return (
     <html lang="en">

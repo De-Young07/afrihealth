@@ -3,7 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download } from "lucide-react";
-import { getPublicationBySlug } from "@/lib/db";
+import { getPublicationBySlug, readDatabase } from "@/lib/db";
+import {
+  buildBreadcrumbJsonLd,
+  buildDynamicOgUrl,
+  buildScholarlyArticleJsonLd,
+  getCanonicalBase
+} from "@/lib/seo";
 import { ShareBar } from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +20,33 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const pub = await getPublicationBySlug(slug);
+  const [pub, db] = await Promise.all([getPublicationBySlug(slug), readDatabase()]);
   if (!pub) return { title: "Publication Not Found" };
+  const base = getCanonicalBase(db.siteConfig.domain);
+  const title = `${pub.reportCode}: ${pub.title}`;
+  const ogImage = buildDynamicOgUrl(
+    { title: pub.title, category: pub.type, dateline: pub.reportCode },
+    base
+  );
+
   return {
-    title: `${pub.reportCode}: ${pub.title}`,
-    description: pub.executiveSummary
+    title,
+    description: pub.executiveSummary,
+    keywords: pub.tags,
+    alternates: { canonical: `${base}/research/${pub.slug}` },
+    openGraph: {
+      type: "article",
+      url: `${base}/research/${pub.slug}`,
+      title,
+      description: pub.executiveSummary,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: pub.executiveSummary,
+      images: [ogImage]
+    }
   };
 }
 
@@ -28,11 +56,29 @@ export default async function PublicationDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const pub = await getPublicationBySlug(slug);
+  const [pub, db] = await Promise.all([getPublicationBySlug(slug), readDatabase()]);
   if (!pub) notFound();
+
+  const scholarlyJsonLd = buildScholarlyArticleJsonLd(pub, db.siteConfig);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Home", path: "/" },
+      { name: "Research & Policy", path: "/research" },
+      { name: pub.reportCode, path: `/research/${pub.slug}` }
+    ],
+    db.siteConfig.domain
+  );
 
   return (
     <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(scholarlyJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <Link
         href="/research"
         className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-emerald-950"

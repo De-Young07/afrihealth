@@ -13,13 +13,200 @@ import {
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const DATA_DIR = IS_VERCEL ? os.tmpdir() : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "afrihealthwatch-db.json");
+const KV_KEY = "afrihealthwatch:db:v1";
+
+function getKvConfig() {
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    process.env.REDIS_REST_API_URL ||
+    ""
+  ).trim();
+  const token = (
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    process.env.REDIS_REST_API_TOKEN ||
+    ""
+  ).trim();
+  return { url, token };
+}
+
+function getSupabaseConfig() {
+  return {
+    url: (process.env.SUPABASE_URL || "").trim(),
+    serviceKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim()
+  };
+}
 
 let memoryFallbackDb: DatabaseSchema | null = null;
 
+export interface StorageModeInfo {
+  mode: "upstash_kv" | "supabase_rest" | "local_file" | "vercel_ephemeral";
+  persistentOnVercel: boolean;
+  label: string;
+  guidance: string;
+}
+
+export function getStorageModeInfo(): StorageModeInfo {
+  const kv = getKvConfig();
+  if (kv.url && kv.token) {
+    return {
+      mode: "upstash_kv",
+      persistentOnVercel: true,
+      label: "Persistent Cloud Store (Upstash Redis / Vercel KV)",
+      guidance: "All edits in /admin persist globally across Vercel deployments and serverless instances."
+    };
+  }
+  const supa = getSupabaseConfig();
+  if (supa.url && supa.serviceKey) {
+    return {
+      mode: "supabase_rest",
+      persistentOnVercel: true,
+      label: "Persistent Cloud Store (Supabase Postgres REST)",
+      guidance: "All edits in /admin persist in your Supabase afrihealth_store table."
+    };
+  }
+  if (IS_VERCEL) {
+    return {
+      mode: "vercel_ephemeral",
+      persistentOnVercel: false,
+      label: "Ephemeral Serverless Storage (/tmp — NOT PERSISTENT)",
+      guidance:
+        "Add UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (or connect Upstash Redis in Vercel Storage and redeploy) so posted news persists across serverless instances."
+    };
+  }
+  return {
+    mode: "local_file",
+    persistentOnVercel: false,
+    label: "Local JSON Datastore (data/afrihealthwatch-db.json)",
+    guidance: "Persisting locally to disk. Add Upstash Redis or Supabase env vars when deploying to Vercel."
+  };
+}
+
+function hydrateDatabase(raw: Partial<DatabaseSchema>): DatabaseSchema {
+  return {
+    ...structuredClone(INITIAL_DATABASE),
+    ...raw,
+    siteConfig: {
+      ...INITIAL_DATABASE.siteConfig,
+      ...(raw.siteConfig || {})
+    },
+    autonomy: {
+      ...INITIAL_DATABASE.autonomy,
+      ...(raw.autonomy || {}),
+      alerts: raw.autonomy?.alerts || []
+    }
+  };
+}
+
+async function readFromKv(): Promise<DatabaseSchema | null> {
+  const { url, token } = getKvConfig();
+  if (!url || !token) return null;
+  try {
+    const res = await fetch(url.replace(/\/$/, ""), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(["GET", KV_KEY]),
+      cache: "no-store"
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { result?: string | null };
+    if (!data.result) return null;
+    const parsed = typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+    return hydrateDatabase(parsed as Partial<DatabaseSchema>);
+  } catch {
+    return null;
+  }
+}
+
+async function writeToKv(db: DatabaseSchema): Promise<{ ok: boolean; error?: string }> {
+  const { url, token } = getKvConfig();
+  if (!url || !token) return { ok: false, error: "Upstash KV env vars not configured" };
+  try {
+    const res = await fetch(url.replace(/\/$/, ""), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(["SET", KV_KEY, JSON.stringify(db)]),
+      cache: "no-store"
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      return { ok: false, error: `Upstash HTTP ${res.status}: ${text.slice(0, 120)}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Upstash network error" };
+  }
+}
+
+async function readFromSupabase(): Promise<DatabaseSchema | null> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return null;
+  try {
+    const endpoint = `${url.replace(/\/$/, "")}/rest/v1/afrihealth_store?id=eq.main&select=payload`;
+    const res = await fetch(endpoint, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      },
+      cache: "no-store"
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{ payload?: Partial<DatabaseSchema> }>;
+    if (!rows[0]?.payload) return null;
+    return hydrateDatabase(rows[0].payload);
+  } catch {
+    return null;
+  }
+}
+
+async function writeToSupabase(db: DatabaseSchema): Promise<{ ok: boolean; error?: string }> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return { ok: false, error: "Supabase env vars not configured" };
+  try {
+    const endpoint = `${url.replace(/\/$/, "")}/rest/v1/afrihealth_store`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({
+        id: "main",
+        payload: db,
+        updated_at: new Date().toISOString()
+      }),
+      cache: "no-store"
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Supabase HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Supabase network error" };
+  }
+}
+
 export async function readDatabase(): Promise<DatabaseSchema> {
+  // 1. Try cloud persistent adapters first
+  const kvDb = await readFromKv();
+  if (kvDb) return kvDb;
+
+  const supaDb = await readFromSupabase();
+  if (supaDb) return supaDb;
+
+  // 2. Local / tmp disk fallback
   try {
     const raw = await fs.readFile(DB_FILE, "utf-8");
-    return JSON.parse(raw) as DatabaseSchema;
+    return hydrateDatabase(JSON.parse(raw) as Partial<DatabaseSchema>);
   } catch {
     if (memoryFallbackDb) {
       return structuredClone(memoryFallbackDb);
@@ -35,16 +222,40 @@ export async function readDatabase(): Promise<DatabaseSchema> {
   }
 }
 
-export async function writeDatabase(db: DatabaseSchema): Promise<void> {
+export async function writeDatabase(db: DatabaseSchema): Promise<{ cloudSaved: boolean; warning?: string }> {
   memoryFallbackDb = structuredClone(db);
+  let cloudSaved = false;
+  let warning: string | undefined;
+
+  const kv = getKvConfig();
+  const supa = getSupabaseConfig();
+
+  if (kv.url && kv.token) {
+    const result = await writeToKv(db);
+    cloudSaved = result.ok;
+    if (!result.ok) {
+      warning = `Cloud save failed (${result.error}). Check UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN in Vercel.`;
+    }
+  } else if (supa.url && supa.serviceKey) {
+    const result = await writeToSupabase(db);
+    cloudSaved = result.ok;
+    if (!result.ok) {
+      warning = `Cloud save failed (${result.error}). Check SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in Vercel.`;
+    }
+  } else if (IS_VERCEL) {
+    warning = "Saved to ephemeral /tmp only. Connect Upstash Redis in Vercel Storage and redeploy so posts persist across instances.";
+  }
+
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
     const tempFile = `${DB_FILE}.tmp`;
     await fs.writeFile(tempFile, JSON.stringify(db, null, 2), "utf-8");
     await fs.rename(tempFile, DB_FILE);
   } catch {
-    // Ephemeral / read-only serverless environment: retained in memoryFallbackDb
+    // Read-only fallback retained in memoryFallbackDb
   }
+
+  return { cloudSaved, warning };
 }
 
 export async function getPublishedArticles(): Promise<Article[]> {

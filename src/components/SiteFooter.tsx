@@ -2,8 +2,14 @@ import React from "react";
 import Link from "next/link";
 import { BrandLockup } from "./BrandMark";
 import { NewsletterBox } from "./NewsletterBox";
+import { readDatabase } from "@/lib/db";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const db = await readDatabase();
+  const cfg = db.siteConfig;
+  const cleanDomain = cfg.domain.replace(/^https?:\/\//, "");
+  const telHref = `tel:${cfg.officialPhone.replace(/[^+\d]/g, "")}`;
+
   return (
     <footer className="mt-24 border-t-4 border-gold bg-emerald-950 text-white">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
@@ -29,30 +35,58 @@ export function SiteFooter() {
               <BrandLockup className="h-16 w-auto bg-emerald-900 p-2 rounded-xl ring-1 ring-white/15" />
             </Link>
             <p className="text-sm leading-relaxed text-white/80 max-w-sm">
-              Informing Africa. Advancing Health. Strengthening Advocacy. Non-profit health journalism, research, and public health policy platform.
+              {cfg.tagline} Non-profit health journalism, research, and public health policy platform.
             </p>
             <div className="space-y-1.5 pt-1 text-xs text-white/75 font-mono">
-              <p className="text-gold font-semibold">afrihealthwatch.com.ng</p>
+              <p className="text-gold font-semibold">{cleanDomain}</p>
               <p>
-                <a href="tel:+2348179969112" className="hover:text-gold">
-                  +234 817 996 9112
+                <a href={telHref} className="hover:text-gold">
+                  {cfg.officialPhone}
                 </a>
-                {" · "}
-                <a
-                  href="https://wa.me/2348179969112"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-gold underline"
-                >
-                  WhatsApp
-                </a>
+                {cfg.whatsappNumber && (
+                  <>
+                    {" · "}
+                    <a
+                      href={`https://wa.me/${cfg.whatsappNumber}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-gold underline"
+                    >
+                      WhatsApp
+                    </a>
+                  </>
+                )}
               </p>
               <p>
-                <a href="mailto:info@afrihealthwatch.com.ng" className="hover:text-gold">
-                  info@afrihealthwatch.com.ng
+                <a href={`mailto:${cfg.generalEmail}`} className="hover:text-gold">
+                  {cfg.generalEmail}
                 </a>
               </p>
             </div>
+            {(cfg.twitterUrl || cfg.instagramUrl || cfg.facebookUrl || cfg.linkedinUrl) && (
+              <div className="flex flex-wrap gap-3 pt-1 text-xs font-medium text-white/80">
+                {cfg.twitterUrl && (
+                  <a href={cfg.twitterUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                    X / Twitter
+                  </a>
+                )}
+                {cfg.instagramUrl && (
+                  <a href={cfg.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                    Instagram
+                  </a>
+                )}
+                {cfg.facebookUrl && (
+                  <a href={cfg.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                    Facebook
+                  </a>
+                )}
+                {cfg.linkedinUrl && (
+                  <a href={cfg.linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold">
+                    LinkedIn
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
@@ -66,6 +100,7 @@ export function SiteFooter() {
                 <li><Link href="/advocacy" className="hover:text-gold">Advocacy</Link></li>
                 <li><Link href="/projects" className="hover:text-gold">Projects</Link></li>
                 <li><Link href="/search" className="hover:text-gold">Archive Search</Link></li>
+                <li><a href="/rss.xml" className="hover:text-gold">RSS Feed</a></li>
               </ul>
             </div>
 
@@ -100,11 +135,11 @@ export function SiteFooter() {
         <div className="mt-14 space-y-3 border-t border-white/15 pt-8 text-xs leading-relaxed text-white/70">
           <p>
             <strong className="font-medium text-white">Medical Information Disclaimer:</strong>{" "}
-            Publications on afrihealthwatch.com.ng are intended for public health education, journalism, and policy dialogue and do not replace clinical consultation with a qualified healthcare professional.
+            Publications on {cleanDomain} are intended for public health education, journalism, and policy dialogue and do not replace clinical consultation with a qualified healthcare professional.
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
-            <p>© {new Date().getFullYear()} AfriHealth Watch. All rights reserved.</p>
-            <p>Nigeria &amp; Pan-African Public Health Network</p>
+            <p>© {new Date().getFullYear()} {cfg.organisationName}. All rights reserved.</p>
+            <p>{cfg.headquartersLocation}</p>
           </div>
         </div>
       </div>

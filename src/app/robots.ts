@@ -6,9 +6,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/api/admin"]
+        disallow: ["/admin", "/api/admin", "/api/cron"]
       }
     ],
-    sitemap: "https://afrihealthwatch.com.ng/sitemap.xml"
+    sitemap: [
+      "https://afrihealthwatch.com.ng/sitemap.xml",
+      "https://afrihealthwatch.com.ng/news-sitemap.xml"
+    ]
   };
 }

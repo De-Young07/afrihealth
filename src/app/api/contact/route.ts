@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readDatabase, writeDatabase } from "@/lib/db";
+import { triageEnquiry } from "@/lib/autonomy";
 import { ContactEnquiry } from "@/lib/types";
 
 const VALID_TYPES: ContactEnquiry["enquiryType"][] = [
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     const referenceCode = `AHW-ENQ-2026-${201 + db.enquiries.length}`;
 
+    const triage = triageEnquiry({ enquiryType, subject, message });
+
     db.enquiries.unshift({
       id: `enq-${Date.now()}`,
       referenceCode,
@@ -58,6 +61,8 @@ export async function POST(request: Request) {
       subject,
       message,
       ndpaConsent: true,
+      priority: triage.priority,
+      recommendedDesk: triage.recommendedDesk,
       submittedAt: now,
       status: "Unread"
     });

@@ -7,13 +7,20 @@ import {
   Lock,
   LogOut,
   Download,
-  ExternalLink
+  ExternalLink,
+  Sparkles,
+  Pencil,
+  Trash2,
+  Globe,
+  AlertTriangle
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import {
+  Article,
   ArticleCategory,
   DatabaseSchema,
   PublicationType,
+  TeamMember,
   WorkflowStage
 } from "@/lib/types";
 import {
@@ -21,17 +28,28 @@ import {
   StaffSession,
   WORKFLOW_STAGE_LABELS
 } from "@/lib/rbac";
+import { evaluateArticleSeo } from "@/lib/seo";
+import type { StorageModeInfo } from "@/lib/db";
+import type {
+  ArticleCoPilotSuggestion,
+  InboxCoPilotDraft,
+  LlmStatusInfo
+} from "@/lib/llm";
 
 export function AdminDashboardClient({
   session,
-  db
+  db,
+  storageInfo,
+  llmInfo
 }: {
   session: StaffSession | null;
   db: DatabaseSchema;
+  storageInfo: StorageModeInfo;
+  llmInfo: LlmStatusInfo;
 }) {
   const router = useRouter();
 
-  // Sign-in form state (never pre-filled on public deployments)
+  // Sign-in form state
   const [selectedStaffId, setSelectedStaffId] = useState(db.staffAccounts[0]?.id || "staff-ed");
   const [passcode, setPasscode] = useState("");
   const [twoFactorCode, setTwoFactorCode] = useState("");
@@ -40,20 +58,39 @@ export function AdminDashboardClient({
 
   // Dashboard tabs
   const [activeTab, setActiveTab] = useState<
-    "editorial" | "new-article" | "research" | "inbox" | "governance"
+    "editorial" | "new-article" | "research" | "team" | "inbox" | "site-autonomy"
   >("editorial");
   const [feedback, setFeedback] = useState("");
+  const [feedbackLink, setFeedbackLink] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState("");
   const [busy, setBusy] = useState(false);
 
   const [reviewerInputs, setReviewerInputs] = useState<Record<string, string>>({});
   const [correctionInputs, setCorrectionInputs] = useState<Record<string, string>>({});
 
+  // Guardrailed AI Co-Pilot state
+  const [articleAiMap, setArticleAiMap] = useState<Record<string, ArticleCoPilotSuggestion>>({});
+  const [inboxAiMap, setInboxAiMap] = useState<Record<string, InboxCoPilotDraft>>({});
+  const [aiBusyId, setAiBusyId] = useState<string | null>(null);
+
+  // Inline Article Editor state
+  const [editingArticle, setEditingArticle] = useState<Article | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editSubtitle, setEditSubtitle] = useState("");
+  const [editSeoTitle, setEditSeoTitle] = useState("");
+  const [editSeoDesc, setEditSeoDesc] = useState("");
+  const [editAuthor, setEditAuthor] = useState("");
+  const [editMedicalReviewer, setEditMedicalReviewer] = useState("");
+  const [editTags, setEditTags] = useState("");
+  const [editBody, setEditBody] = useState("");
+
   // New article form
   const [artTitle, setArtTitle] = useState("");
   const [artSubtitle, setArtSubtitle] = useState("");
+  const [artAuthor, setArtAuthor] = useState("");
   const [artCategory, setArtCategory] = useState<ArticleCategory>("Public Health Reports");
   const [artDateline, setArtDateline] = useState("NIGERIA");
-  const [artTags, setArtTags] = useState("Primary Healthcare, Public Health");
+  const [artTags, setArtTags] = useState("Primary Healthcare, Public Health, Nigeria");
   const [artTakeaways, setArtTakeaways] = useState("");
   const [artBody, setArtBody] = useState("");
   const [artMedicalDisclaimer, setArtMedicalDisclaimer] = useState(true);
@@ -68,11 +105,65 @@ export function AdminDashboardClient({
   const [pubFindings, setPubFindings] = useState("");
   const [pubRecs, setPubRecs] = useState("");
 
-  // Verified impact baseline controls
+  // Team Member editor
+  const [teamEditId, setTeamEditId] = useState("");
+  const [teamName, setTeamName] = useState("");
+  const [teamRoleTitle, setTeamRoleTitle] = useState("");
+  const [teamGroup, setTeamGroup] = useState<TeamMember["group"]>("Executive Leadership");
+  const [teamCredentials, setTeamCredentials] = useState("");
+  const [teamRegion, setTeamRegion] = useState("Nigeria");
+  const [teamBio, setTeamBio] = useState("");
+  const [teamFocus, setTeamFocus] = useState("Public Health, Journalism");
+
+  // Site Configuration editor (every admin detail)
+  const [cfgOrgName, setCfgOrgName] = useState(db.siteConfig.organisationName);
+  const [cfgTagline, setCfgTagline] = useState(db.siteConfig.tagline);
+  const [cfgMission, setCfgMission] = useState(db.siteConfig.missionSummary);
+  const [cfgDomain, setCfgDomain] = useState(db.siteConfig.domain);
+  const [cfgPhone, setCfgPhone] = useState(db.siteConfig.officialPhone);
+  const [cfgWhatsapp, setCfgWhatsapp] = useState(db.siteConfig.whatsappNumber);
+  const [cfgHq, setCfgHq] = useState(db.siteConfig.headquartersLocation);
+  const [cfgGeneralEmail, setCfgGeneralEmail] = useState(db.siteConfig.generalEmail);
+  const [cfgEditorialEmail, setCfgEditorialEmail] = useState(db.siteConfig.editorialEmail);
+  const [cfgPartnersEmail, setCfgPartnersEmail] = useState(db.siteConfig.partnershipsEmail);
+  const [cfgResearchEmail, setCfgResearchEmail] = useState(db.siteConfig.researchEmail);
+  const [cfgTwitter, setCfgTwitter] = useState(db.siteConfig.twitterUrl || "");
+  const [cfgInstagram, setCfgInstagram] = useState(db.siteConfig.instagramUrl || "");
+  const [cfgFacebook, setCfgFacebook] = useState(db.siteConfig.facebookUrl || "");
+  const [cfgLinkedin, setCfgLinkedin] = useState(db.siteConfig.linkedinUrl || "");
   const [showImpact, setShowImpact] = useState(db.siteConfig.showVerifiedImpactMetrics);
   const [partnersCount, setPartnersCount] = useState(db.siteConfig.verifiedPartnershipsCount);
   const [volunteersCount, setVolunteersCount] = useState(db.siteConfig.verifiedActiveVolunteersCount);
   const [activitiesCount, setActivitiesCount] = useState(db.siteConfig.verifiedCommunityActivitiesCount);
+
+  // Autonomy settings
+  const [autoEnabled, setAutoEnabled] = useState(db.autonomy.enabled);
+  const [autoSurveillance, setAutoSurveillance] = useState(db.autonomy.autoSurveillanceDrafts);
+  const [autoIndexNow, setAutoIndexNow] = useState(db.autonomy.autoIndexNowPing);
+  const [autoSlaHours, setAutoSlaHours] = useState(db.autonomy.slaReviewHours);
+
+  function openArticleEditor(art: Article) {
+    setEditingArticle(art);
+    setEditTitle(art.title);
+    setEditSubtitle(art.subtitle);
+    setEditSeoTitle(art.seoTitle || "");
+    setEditSeoDesc(art.seoDescription || "");
+    setEditAuthor(art.authorName);
+    setEditMedicalReviewer(art.medicalReviewer || "");
+    setEditTags(art.tags.join(", "));
+    setEditBody(art.bodyParagraphs.join("\n\n"));
+  }
+
+  function loadTeamForEdit(member: TeamMember) {
+    setTeamEditId(member.id);
+    setTeamName(member.name);
+    setTeamRoleTitle(member.roleTitle);
+    setTeamGroup(member.group);
+    setTeamCredentials(member.credentials || "");
+    setTeamRegion(member.regionName || "Nigeria");
+    setTeamBio(member.bio);
+    setTeamFocus(member.focusAreas.join(", "));
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -101,6 +192,50 @@ export function AdminDashboardClient({
     }
   }
 
+  async function runArticleCoPilot(articleId: string) {
+    setAiBusyId(articleId);
+    setFeedback("");
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ai_assist_article", articleId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback(`Error: ${data.error || "Co-Pilot unavailable."}`);
+      } else if (data.suggestion) {
+        setArticleAiMap((prev) => ({ ...prev, [articleId]: data.suggestion }));
+      }
+    } catch {
+      setFeedback("Error: Network request failed.");
+    } finally {
+      setAiBusyId(null);
+    }
+  }
+
+  async function runInboxCoPilot(kind: "application" | "enquiry", recordId: string) {
+    setAiBusyId(recordId);
+    setFeedback("");
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ai_assist_inbox", kind, recordId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback(`Error: ${data.error || "Co-Pilot unavailable."}`);
+      } else if (data.draft) {
+        setInboxAiMap((prev) => ({ ...prev, [recordId]: data.draft }));
+      }
+    } catch {
+      setFeedback("Error: Network request failed.");
+    } finally {
+      setAiBusyId(null);
+    }
+  }
+
   async function handleLogout() {
     await fetch("/api/admin/session", { method: "DELETE" });
     router.refresh();
@@ -109,6 +244,8 @@ export function AdminDashboardClient({
   async function runAdminAction(payload: Record<string, unknown>, successMsg: string) {
     setBusy(true);
     setFeedback("");
+    setFeedbackLink(null);
+    setStorageWarning("");
     try {
       const res = await fetch("/api/admin/content", {
         method: "POST",
@@ -119,7 +256,9 @@ export function AdminDashboardClient({
       if (!res.ok) {
         setFeedback(`Error: ${data.error || "Action rejected."}`);
       } else {
-        setFeedback(successMsg);
+        setFeedback(data.summary || data.detail || successMsg);
+        if (data.liveUrl) setFeedbackLink(String(data.liveUrl));
+        if (data.warning) setStorageWarning(String(data.warning));
         router.refresh();
       }
     } catch {
@@ -222,8 +361,15 @@ export function AdminDashboardClient({
   }
 
   const perms = ROLE_METADATA[session.role];
-  const publishedArticles = db.articles.filter((a) => a.workflowStage === "published").length;
+  const publishedArticles = db.articles.filter((a) => a.workflowStage === "published");
   const reviewQueueCount = db.articles.filter((a) => a.workflowStage !== "published").length;
+  const avgSeoScore =
+    publishedArticles.length > 0
+      ? Math.round(
+          publishedArticles.reduce((acc, a) => acc + evaluateArticleSeo(a).score, 0) /
+            publishedArticles.length
+        )
+      : 0;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 space-y-10">
@@ -252,13 +398,35 @@ export function AdminDashboardClient({
         </button>
       </div>
 
-      {/* Spacious 4-Metric Summary */}
+      {/* Storage & AI Co-Pilot Status Bar */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs ${
+            storageInfo.persistentOnVercel
+              ? "border-emerald-800/30 bg-emerald-50 text-emerald-950"
+              : "border-gold bg-gold-soft text-gold-ink"
+          }`}
+        >
+          <strong>Storage:</strong> {storageInfo.label}
+        </div>
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs ${
+            llmInfo.configured
+              ? "border-emerald-800/30 bg-emerald-50 text-emerald-950"
+              : "border-border bg-white text-ink-muted"
+          }`}
+        >
+          <strong>Intelligence:</strong> {llmInfo.label}
+        </div>
+      </div>
+
+      {/* 4-Metric Summary */}
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
         {[
-          { label: "Published Stories", val: publishedArticles },
+          { label: "Published Stories", val: publishedArticles.length },
           { label: "In Review Queue", val: reviewQueueCount },
-          { label: "Policy Publications", val: db.publications.filter((p) => p.workflowStage === "published").length },
-          { label: "Applications & Enquiries", val: db.applications.length + db.enquiries.length }
+          { label: "Avg SEO / E-E-A-T Score", val: `${avgSeoScore}/100` },
+          { label: "Autonomous Alerts", val: db.autonomy.alerts.length }
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-border bg-white p-5">
             <p className="text-xs text-ink-muted">{card.label}</p>
@@ -268,19 +436,35 @@ export function AdminDashboardClient({
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-emerald-800/30 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950">
-          {feedback}
+        <div className="rounded-xl border border-emerald-800/30 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 flex flex-wrap items-center justify-between gap-3">
+          <span>{feedback}</span>
+          {feedbackLink && (
+            <Link
+              href={feedbackLink}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-ivory hover:bg-emerald-800"
+            >
+              <span>View Live Story</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
       )}
 
-      {/* Clean Navigation Tabs */}
+      {storageWarning && (
+        <div className="rounded-xl border border-terracotta-dark/40 bg-terracotta-light px-4 py-3 text-xs font-semibold text-terracotta-dark">
+          Persistence Warning: {storageWarning}
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-border pb-4">
         {[
           { id: "editorial" as const, label: `Editorial Queue (${db.articles.length})`, show: true },
-          { id: "new-article" as const, label: "New Story / Report", show: perms.canCreateArticle },
+          { id: "new-article" as const, label: "New Story", show: perms.canCreateArticle },
           { id: "research" as const, label: `Publications (${db.publications.length})`, show: true },
+          { id: "team" as const, label: `Team & Desks (${db.team.length})`, show: perms.canManageSettingsAndExport },
           { id: "inbox" as const, label: `Inbox (${db.applications.length + db.enquiries.length})`, show: true },
-          { id: "governance" as const, label: "Impact, Audit & Export", show: true }
+          { id: "site-autonomy" as const, label: "Site Settings, SEO & Autonomy", show: true }
         ]
           .filter((t) => t.show)
           .map((tab) => (
@@ -299,43 +483,298 @@ export function AdminDashboardClient({
           ))}
       </div>
 
-      {/* TAB 1: Editorial Queue */}
+      {/* TAB 1: Editorial Queue + Full Article & SEO Editor */}
       {activeTab === "editorial" && (
-        <div className="space-y-5">
-          {db.articles.map((art) => {
-            const stageMeta = WORKFLOW_STAGE_LABELS[art.workflowStage];
-            return (
-              <div
-                key={art.id}
-                className="rounded-2xl border border-border bg-white p-6 space-y-4"
+        <div className="space-y-6">
+          {editingArticle && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await runAdminAction(
+                  {
+                    action: "update_article",
+                    articleId: editingArticle.id,
+                    title: editTitle,
+                    subtitle: editSubtitle,
+                    seoTitle: editSeoTitle,
+                    seoDescription: editSeoDesc,
+                    authorName: editAuthor,
+                    medicalReviewer: editMedicalReviewer,
+                    tags: editTags,
+                    bodyText: editBody
+                  },
+                  `Saved updates to '${editTitle}'.`
+                );
+                setEditingArticle(null);
+              }}
+              className="rounded-2xl border-2 border-emerald-900 bg-white p-6 sm:p-8 space-y-4 shadow-editorial"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-xl font-bold text-emerald-950">
+                  Editing Article &amp; SEO Metadata
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setEditingArticle(null)}
+                  className="text-xs font-semibold text-ink-muted hover:text-ink"
+                >
+                  Cancel
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold">Headline *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold">Subtitle / Excerpt *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editSubtitle}
+                    onChange={(e) => setEditSubtitle(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Named Author (Boosts E-E-A-T SEO)</label>
+                  <input
+                    type="text"
+                    value={editAuthor}
+                    onChange={(e) => setEditAuthor(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Named Clinical / Medical Reviewer</label>
+                  <input
+                    type="text"
+                    value={editMedicalReviewer}
+                    onChange={(e) => setEditMedicalReviewer(e.target.value)}
+                    placeholder="e.g. Dr. Name, MBBS, MPH"
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Custom SEO Title (Optional, 45–70 chars)</label>
+                  <input
+                    type="text"
+                    value={editSeoTitle}
+                    onChange={(e) => setEditSeoTitle(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Custom SEO Meta Description (110–160 chars)</label>
+                  <input
+                    type="text"
+                    value={editSeoDesc}
+                    onChange={(e) => setEditSeoDesc(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold">Tags (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={editTags}
+                    onChange={(e) => setEditTags(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold">Body Paragraphs *</label>
+                  <textarea
+                    rows={7}
+                    required
+                    value={editBody}
+                    onChange={(e) => setEditBody(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-lg bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-800"
               >
+                Save Article Changes
+              </button>
+            </form>
+          )}
+
+          {[...db.articles]
+            .sort((a, b) => {
+              const aPending = a.workflowStage !== "published" ? 0 : 1;
+              const bPending = b.workflowStage !== "published" ? 0 : 1;
+              return aPending - bPending;
+            })
+            .map((art) => {
+              const stageMeta = WORKFLOW_STAGE_LABELS[art.workflowStage];
+              const seo = evaluateArticleSeo(art);
+              return (
+                <div
+                  key={art.id}
+                  className={`rounded-2xl border bg-white p-6 space-y-4 ${
+                    art.workflowStage !== "published"
+                      ? "border-gold ring-1 ring-gold/40"
+                      : "border-border"
+                  }`}
+                >
+                  {art.workflowStage !== "published" && (
+                    <div className="rounded-lg bg-gold-soft px-3 py-1.5 text-[11px] font-semibold text-gold-ink">
+                      Pending Review — Not yet visible on public /news page.{" "}
+                      {perms.canApproveAndPublish
+                        ? "Click 'Published Live' below to publish it now."
+                        : "Waiting for an Editor or Executive Director to click 'Published Live'."}
+                    </div>
+                  )}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1.5 max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full border px-2.5 py-0.5 font-medium ${stageMeta.badgeClass}`}>
                         {stageMeta.label}
                       </span>
                       <span className="font-semibold text-terracotta">{art.category}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                          seo.score >= 80
+                            ? "bg-emerald-50 text-emerald-900"
+                            : "bg-gold-soft text-gold-ink"
+                        }`}
+                      >
+                        SEO {seo.score}/100
+                      </span>
+                      {art.autoGeneratedDraft && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
+                          Surveillance Radar Draft
+                        </span>
+                      )}
                     </div>
                     <h2 className="font-serif text-xl font-bold text-emerald-950">
                       {art.title}
                     </h2>
                     <p className="text-xs text-ink-muted">
                       {art.authorName}
-                      {art.medicalReviewer && <> · Review: {art.medicalReviewer}</>}
+                      {art.medicalReviewer && <> · Clinical Review: {art.medicalReviewer}</>}
                     </p>
+                    {seo.issues.length > 0 && (
+                      <p className="text-[11px] text-gold-ink">
+                        SEO tip: {seo.issues[0]}
+                      </p>
+                    )}
                   </div>
 
-                  {art.workflowStage === "published" && (
-                    <Link
-                      href={`/news/${art.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 hover:underline"
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={aiBusyId === art.id}
+                      onClick={() => runArticleCoPilot(art.id)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-bold text-emerald-950 hover:bg-gold-hover disabled:opacity-60"
                     >
-                      <span>View live</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
-                  )}
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{aiBusyId === art.id ? "Analyzing..." : "AI Co-Pilot"}</span>
+                    </button>
+                    {(perms.canEditorReview || perms.canApproveAndPublish) && (
+                      <button
+                        type="button"
+                        onClick={() => openArticleEditor(art)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink hover:border-emerald-900"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {art.workflowStage === "published" && (
+                      <Link
+                        href={`/news/${art.slug}`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 hover:underline px-2"
+                      >
+                        <span>Live</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                    {perms.canManageSettingsAndExport && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          runAdminAction(
+                            { action: "delete_article", articleId: art.id },
+                            `Deleted '${art.title}'.`
+                          )
+                        }
+                        aria-label="Delete article"
+                        className="inline-flex items-center rounded-lg border border-border p-1.5 text-ink-subtle hover:text-terracotta-dark"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {articleAiMap[art.id] && (
+                  <div className="rounded-xl border border-emerald-900/25 bg-emerald-50/70 p-4 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold uppercase tracking-wider text-emerald-950">
+                        {articleAiMap[art.id].usedLlm
+                          ? `Gemini Co-Pilot (${llmInfo.model}) · Guardrailed Draft Assist`
+                          : "Rule-Based Co-Pilot Fallback"}
+                      </span>
+                      {(perms.canEditorReview || perms.canApproveAndPublish) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            runAdminAction(
+                              {
+                                action: "update_article",
+                                articleId: art.id,
+                                seoTitle: articleAiMap[art.id].seoTitle,
+                                seoDescription: articleAiMap[art.id].seoDescription,
+                                tags: articleAiMap[art.id].suggestedTags.join(", ")
+                              },
+                              `Applied SEO title, meta description, and tags to '${art.title}'.`
+                            )
+                          }
+                          className="rounded-lg bg-emerald-900 px-3 py-1.5 font-semibold text-ivory hover:bg-emerald-800"
+                        >
+                          Apply SEO Suggestions
+                        </button>
+                      )}
+                    </div>
+                    {articleAiMap[art.id].fallbackReason && (
+                      <p className="text-gold-ink">{articleAiMap[art.id].fallbackReason}</p>
+                    )}
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <p>
+                        <strong>SEO Title:</strong> {articleAiMap[art.id].seoTitle}
+                      </p>
+                      <p>
+                        <strong>SEO Description:</strong> {articleAiMap[art.id].seoDescription}
+                      </p>
+                    </div>
+                    <div>
+                      <strong>WhatsApp Dispatch Ready to Forward:</strong>
+                      <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-white p-2.5 font-sans text-xs text-ink border border-border">
+                        {articleAiMap[art.id].whatsappDispatch}
+                      </pre>
+                    </div>
+                    <div>
+                      <strong>Clinical &amp; Editorial Verification Flags:</strong>
+                      <ul className="mt-1 list-disc pl-4 space-y-0.5 text-ink-muted">
+                        {articleAiMap[art.id].clinicalVerificationFlags.map((flag, idx) => (
+                          <li key={idx}>{flag}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
                   {(
@@ -393,7 +832,7 @@ export function AdminDashboardClient({
                       onChange={(e) =>
                         setReviewerInputs({ ...reviewerInputs, [art.id]: e.target.value })
                       }
-                      placeholder="Clinical reviewer attribution (optional)"
+                      placeholder="Assign named clinical reviewer before advancing..."
                       className="rounded-lg border border-border-strong px-3 py-2 text-xs"
                     />
 
@@ -448,6 +887,7 @@ export function AdminDashboardClient({
                 action: "create_article",
                 title: artTitle,
                 subtitle: artSubtitle,
+                authorName: artAuthor || session.name,
                 category: artCategory,
                 locationDateline: artDateline,
                 tags: artTags,
@@ -509,7 +949,17 @@ export function AdminDashboardClient({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-semibold text-ink">Author Name (E-E-A-T)</label>
+              <input
+                type="text"
+                value={artAuthor}
+                onChange={(e) => setArtAuthor(e.target.value)}
+                placeholder={session.name}
+                className="mt-1.5 w-full rounded-lg border border-border-strong px-3.5 py-2.5 text-sm"
+              />
+            </div>
             <div>
               <label className="block text-xs font-semibold text-ink">Dateline</label>
               <input
@@ -564,13 +1014,56 @@ export function AdminDashboardClient({
             <span>Include Medical Information Disclaimer</span>
           </label>
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-800"
-          >
-            Submit for Editorial Review
-          </button>
+          <div className="flex flex-wrap gap-3 pt-1">
+            {perms.canApproveAndPublish && (
+              <button
+                type="button"
+                disabled={busy || artTitle.trim().length < 8 || artBody.trim().length < 40}
+                onClick={async () => {
+                  await runAdminAction(
+                    {
+                      action: "create_article",
+                      title: artTitle,
+                      subtitle: artSubtitle,
+                      authorName: artAuthor || session.name,
+                      category: artCategory,
+                      locationDateline: artDateline,
+                      tags: artTags,
+                      keyTakeaways: artTakeaways,
+                      bodyText: artBody,
+                      requiresMedicalDisclaimer: artMedicalDisclaimer,
+                      publishImmediately: true
+                    },
+                    "Story published live to /news and Homepage!"
+                  );
+                  setArtTitle("");
+                  setArtSubtitle("");
+                  setArtTakeaways("");
+                  setArtBody("");
+                  setActiveTab("editorial");
+                }}
+                className="rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-800 disabled:opacity-50 border-b-2 border-gold"
+              >
+                Publish Live Immediately
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className={`rounded-xl px-6 py-2.5 text-sm font-semibold transition ${
+                perms.canApproveAndPublish
+                  ? "border border-border-strong bg-white text-ink hover:border-emerald-900"
+                  : "bg-emerald-900 text-ivory hover:bg-emerald-800"
+              }`}
+            >
+              Submit to Review Queue (Stage 2)
+            </button>
+          </div>
+          {!perms.canApproveAndPublish && (
+            <p className="text-xs text-ink-muted">
+              Stories submitted by this role enter Stage 2 (Review Queue) and appear on /news once an Editor or Executive Director clicks <strong>Published Live</strong>.
+            </p>
+          )}
         </form>
       )}
 
@@ -731,7 +1224,188 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 4: Inbox */}
+      {/* TAB 4: Team & Leadership Desks CRUD (Replace every placeholder live) */}
+      {activeTab === "team" && perms.canManageSettingsAndExport && (
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-6 space-y-4">
+            <h2 className="font-serif text-xl font-bold text-emerald-950">
+              Current Team &amp; Desk Profiles ({db.team.length})
+            </h2>
+            {db.team.map((member) => (
+              <div
+                key={member.id}
+                className="rounded-2xl border border-border bg-white p-5 flex items-start justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-terracotta">
+                    {member.group} · {member.roleTitle}
+                  </p>
+                  <h3 className="font-serif text-lg font-bold text-emerald-950">{member.name}</h3>
+                  <p className="text-xs text-ink-muted line-clamp-2">{member.bio}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => loadTeamForEdit(member)}
+                    className="rounded-lg border border-border-strong px-2.5 py-1.5 text-xs font-semibold hover:border-emerald-900"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runAdminAction(
+                        { action: "delete_team_member", id: member.id },
+                        `Removed ${member.name}.`
+                      )
+                    }
+                    aria-label="Delete member"
+                    className="rounded-lg border border-border p-1.5 text-ink-subtle hover:text-terracotta-dark"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await runAdminAction(
+                {
+                  action: "upsert_team_member",
+                  id: teamEditId || undefined,
+                  name: teamName,
+                  roleTitle: teamRoleTitle,
+                  group: teamGroup,
+                  credentials: teamCredentials,
+                  regionName: teamRegion,
+                  bio: teamBio,
+                  focusAreas: teamFocus
+                },
+                teamEditId ? `Updated ${teamName}.` : `Added ${teamName} to /team.`
+              );
+              setTeamEditId("");
+              setTeamName("");
+              setTeamRoleTitle("");
+              setTeamCredentials("");
+              setTeamBio("");
+            }}
+            className="lg:col-span-6 rounded-2xl border border-border bg-white p-6 sm:p-8 space-y-4 h-fit"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold text-emerald-950">
+                {teamEditId ? "Edit Leadership / Desk Profile" : "Add Real Team Member"}
+              </h2>
+              {teamEditId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTeamEditId("");
+                    setTeamName("");
+                    setTeamRoleTitle("");
+                    setTeamBio("");
+                  }}
+                  className="text-xs font-semibold text-ink-muted"
+                >
+                  New Profile
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold">Full Name or Desk Title *</label>
+              <input
+                type="text"
+                required
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="e.g. Dr. Full Name, MBBS, MPH"
+                className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold">Role Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={teamRoleTitle}
+                  onChange={(e) => setTeamRoleTitle(e.target.value)}
+                  placeholder="e.g. Executive Director"
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Group</label>
+                <select
+                  value={teamGroup}
+                  onChange={(e) => setTeamGroup(e.target.value as TeamMember["group"])}
+                  className="mt-1 w-full rounded-lg border border-border-strong bg-white px-3 py-2 text-sm"
+                >
+                  <option value="Executive Leadership">Executive Leadership</option>
+                  <option value="Departmental Leads">Departmental Leads</option>
+                  <option value="State Coordinators">State Coordinators</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold">Credentials (Optional)</label>
+                <input
+                  type="text"
+                  value={teamCredentials}
+                  onChange={(e) => setTeamCredentials(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">State / Region</label>
+                <input
+                  type="text"
+                  value={teamRegion}
+                  onChange={(e) => setTeamRegion(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold">Focus Areas (comma-separated)</label>
+              <input
+                type="text"
+                value={teamFocus}
+                onChange={(e) => setTeamFocus(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold">Bio *</label>
+              <textarea
+                rows={4}
+                required
+                value={teamBio}
+                onChange={(e) => setTeamBio(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-xl bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-800"
+            >
+              {teamEditId ? "Save Profile Changes" : "Add to Live /team Page"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 5: Inbox (with Autonomous Priority Triage badges) */}
       {activeTab === "inbox" && (
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="space-y-4">
@@ -740,24 +1414,45 @@ export function AdminDashboardClient({
             </h2>
             {db.applications.length === 0 ? (
               <p className="rounded-xl border border-border bg-white p-6 text-sm text-ink-muted">
-                No applications received yet. Submissions from /get-involved will appear here.
+                No applications received yet. Submissions from /get-involved are automatically triaged by priority and desk.
               </p>
             ) : (
               db.applications.map((app) => (
                 <div key={app.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
-                  <div className="flex items-center justify-between font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
                     <span className="font-bold text-emerald-900">{app.referenceCode}</span>
-                    <span className="rounded bg-ivory-warm px-2 py-0.5 font-semibold">{app.status}</span>
+                    <div className="flex items-center gap-1.5">
+                      {app.priority === "High" && (
+                        <span className="rounded bg-gold px-2 py-0.5 font-bold text-emerald-950">
+                          HIGH PRIORITY
+                        </span>
+                      )}
+                      <span className="rounded bg-ivory-warm px-2 py-0.5 font-semibold">{app.status}</span>
+                    </div>
                   </div>
                   <p className="text-sm font-bold text-ink">
                     {app.fullName} · <span className="text-terracotta">{app.track}</span>
                   </p>
+                  {app.recommendedDesk && (
+                    <p className="text-[11px] text-emerald-900 font-medium">
+                      Auto-Routed Desk: {app.recommendedDesk}
+                    </p>
+                  )}
                   <p className="text-ink-muted">
                     {app.email} · {app.phone} · {app.countryCode} ({app.regionName})
                   </p>
                   <p className="text-ink bg-ivory p-3 rounded-lg">{app.backgroundSummary}</p>
                   {perms.canManageApplications && (
-                    <div className="flex gap-1.5 pt-1">
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        disabled={aiBusyId === app.id}
+                        onClick={() => runInboxCoPilot("application", app.id)}
+                        className="inline-flex items-center gap-1 rounded bg-gold px-2.5 py-1 text-[11px] font-bold text-emerald-950"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>{aiBusyId === app.id ? "Drafting..." : "AI Summary & Reply"}</span>
+                      </button>
                       {(["Under Review", "Shortlisted", "Archived"] as const).map((st) => (
                         <button
                           key={st}
@@ -779,6 +1474,15 @@ export function AdminDashboardClient({
                       ))}
                     </div>
                   )}
+                  {inboxAiMap[app.id] && (
+                    <div className="mt-2 rounded-lg border border-emerald-900/20 bg-emerald-50/70 p-3 space-y-1.5">
+                      <p><strong>Summary:</strong> {inboxAiMap[app.id].oneLineSummary}</p>
+                      <p><strong>Next Step:</strong> {inboxAiMap[app.id].recommendedAction}</p>
+                      <pre className="whitespace-pre-wrap rounded bg-white p-2 font-sans text-[11px] border border-border">
+                        {inboxAiMap[app.id].draftReply}
+                      </pre>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -790,20 +1494,69 @@ export function AdminDashboardClient({
             </h2>
             {db.enquiries.length === 0 ? (
               <p className="rounded-xl border border-border bg-white p-6 text-sm text-ink-muted">
-                No enquiries logged yet. Messages from /contact will appear here.
+                No enquiries logged yet. Messages from /contact are automatically triaged by urgency.
               </p>
             ) : (
               db.enquiries.map((enq) => (
                 <div key={enq.id} className="rounded-2xl border border-border bg-white p-5 space-y-2 text-xs">
-                  <div className="flex items-center justify-between font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
                     <span className="font-bold text-terracotta">{enq.enquiryType}</span>
-                    <span className="text-ink-subtle">{enq.referenceCode}</span>
+                    <div className="flex items-center gap-1.5">
+                      {enq.priority === "High" && (
+                        <span className="rounded bg-gold px-2 py-0.5 font-bold text-emerald-950">
+                          HIGH PRIORITY
+                        </span>
+                      )}
+                      <span className="text-ink-subtle">{enq.status}</span>
+                    </div>
                   </div>
                   <p className="text-sm font-bold text-ink">{enq.subject}</p>
+                  {enq.recommendedDesk && (
+                    <p className="text-[11px] text-emerald-900 font-medium">
+                      Auto-Routed Desk: {enq.recommendedDesk}
+                    </p>
+                  )}
                   <p className="text-ink-muted">
                     {enq.fullName} {enq.organisation ? `(${enq.organisation})` : ""} · {enq.email}
                   </p>
                   <p className="text-ink bg-ivory p-3 rounded-lg">{enq.message}</p>
+                  {perms.canManageApplications && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        disabled={aiBusyId === enq.id}
+                        onClick={() => runInboxCoPilot("enquiry", enq.id)}
+                        className="inline-flex items-center gap-1 rounded bg-gold px-2.5 py-1 text-[11px] font-bold text-emerald-950"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>{aiBusyId === enq.id ? "Drafting..." : "AI Summary & Reply"}</span>
+                      </button>
+                      {(["Responded", "Archived"] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() =>
+                            runAdminAction(
+                              { action: "update_enquiry_status", enquiryId: enq.id, status: st },
+                              `Enquiry ${enq.referenceCode} marked ${st}.`
+                            )
+                          }
+                          className="rounded border border-border-strong px-2.5 py-1 text-[11px] font-medium hover:border-emerald-900"
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {inboxAiMap[enq.id] && (
+                    <div className="mt-2 rounded-lg border border-emerald-900/20 bg-emerald-50/70 p-3 space-y-1.5">
+                      <p><strong>Summary:</strong> {inboxAiMap[enq.id].oneLineSummary}</p>
+                      <p><strong>Next Step:</strong> {inboxAiMap[enq.id].recommendedAction}</p>
+                      <pre className="whitespace-pre-wrap rounded bg-white p-2 font-sans text-[11px] border border-border">
+                        {inboxAiMap[enq.id].draftReply}
+                      </pre>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -811,48 +1564,204 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 5: Governance, Impact & Export */}
-      {activeTab === "governance" && (
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-border bg-white p-6 space-y-3">
-              <h2 className="font-serif text-xl font-bold text-emerald-950">
-                Data Export &amp; Backup
+      {/* TAB 6: Site Identity Editor, Autonomous Intelligence & Ownership Exports */}
+      {activeTab === "site-autonomy" && (
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          {/* Left: Full Site & Contact Editor (7 cols) */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await runAdminAction(
+                {
+                  action: "update_site_config",
+                  organisationName: cfgOrgName,
+                  tagline: cfgTagline,
+                  missionSummary: cfgMission,
+                  domain: cfgDomain,
+                  officialPhone: cfgPhone,
+                  whatsappNumber: cfgWhatsapp,
+                  headquartersLocation: cfgHq,
+                  generalEmail: cfgGeneralEmail,
+                  editorialEmail: cfgEditorialEmail,
+                  partnershipsEmail: cfgPartnersEmail,
+                  researchEmail: cfgResearchEmail,
+                  twitterUrl: cfgTwitter,
+                  instagramUrl: cfgInstagram,
+                  facebookUrl: cfgFacebook,
+                  linkedinUrl: cfgLinkedin,
+                  showVerifiedImpactMetrics: showImpact,
+                  verifiedPartnershipsCount: partnersCount,
+                  verifiedActiveVolunteersCount: volunteersCount,
+                  verifiedCommunityActivitiesCount: activitiesCount
+                },
+                "Saved site configuration, contacts, social profiles, and impact baselines live."
+              );
+            }}
+            className="lg:col-span-7 rounded-2xl border border-border bg-white p-6 sm:p-8 space-y-5"
+          >
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-emerald-950">
+                Site Identity, Contacts &amp; Social Profiles
               </h2>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Download full organisational records in portable JSON or CSV formats.
+              <p className="mt-1 text-xs text-ink-muted">
+                Every field below updates the live footer, Contact page, SEO JSON-LD structured data, and RSS feed immediately.
               </p>
-              {perms.canManageSettingsAndExport ? (
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <a
-                    href="/api/admin/export?format=json"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory hover:bg-emerald-800"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Full Backup (.JSON)</span>
-                  </a>
-                  <a
-                    href="/api/admin/export?format=applications-csv"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-ink hover:border-emerald-900"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Applications (.CSV)</span>
-                  </a>
-                </div>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  Restricted to Executive Director and Website Administrator roles.
-                </p>
-              )}
             </div>
 
-            <div className="rounded-2xl border border-border bg-white p-6 space-y-4">
-              <h2 className="font-serif text-xl font-bold text-emerald-950">
-                Homepage Verified Impact Indicators
-              </h2>
-              <p className="text-xs text-ink-muted">
-                Disabled by default until baseline organisational figures are formally verified.
-              </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold">Organisation Name</label>
+                <input
+                  type="text"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgOrgName}
+                  onChange={(e) => setCfgOrgName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Canonical Domain</label>
+                <input
+                  type="url"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgDomain}
+                  onChange={(e) => setCfgDomain(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold">Tagline</label>
+                <input
+                  type="text"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgTagline}
+                  onChange={(e) => setCfgTagline(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold">Mission Summary (Used in SEO &amp; RSS)</label>
+                <textarea
+                  rows={2}
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgMission}
+                  onChange={(e) => setCfgMission(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Official Telephone</label>
+                <input
+                  type="text"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgPhone}
+                  onChange={(e) => setCfgPhone(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">WhatsApp Number (digits only)</label>
+                <input
+                  type="text"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgWhatsapp}
+                  onChange={(e) => setCfgWhatsapp(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold">Headquarters / Operating Location</label>
+                <input
+                  type="text"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgHq}
+                  onChange={(e) => setCfgHq(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">General Email</label>
+                <input
+                  type="email"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgGeneralEmail}
+                  onChange={(e) => setCfgGeneralEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Editorial Email</label>
+                <input
+                  type="email"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgEditorialEmail}
+                  onChange={(e) => setCfgEditorialEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Partnerships Email</label>
+                <input
+                  type="email"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgPartnersEmail}
+                  onChange={(e) => setCfgPartnersEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Research Email</label>
+                <input
+                  type="email"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgResearchEmail}
+                  onChange={(e) => setCfgResearchEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">X (Twitter) URL</label>
+                <input
+                  type="url"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgTwitter}
+                  onChange={(e) => setCfgTwitter(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Instagram URL</label>
+                <input
+                  type="url"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgInstagram}
+                  onChange={(e) => setCfgInstagram(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">Facebook URL</label>
+                <input
+                  type="url"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgFacebook}
+                  onChange={(e) => setCfgFacebook(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold">LinkedIn URL</label>
+                <input
+                  type="url"
+                  disabled={!perms.canManageSettingsAndExport}
+                  value={cfgLinkedin}
+                  onChange={(e) => setCfgLinkedin(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-border pt-4 space-y-3">
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <input
                   type="checkbox"
@@ -860,7 +1769,7 @@ export function AdminDashboardClient({
                   checked={showImpact}
                   onChange={(e) => setShowImpact(e.target.checked)}
                 />
-                <span>Display Verified Impact Indicators on Homepage</span>
+                <span>Display Verified Impact Indicators on Homepage (D6 Rule)</span>
               </label>
 
               <div className="grid grid-cols-3 gap-3 text-xs">
@@ -898,52 +1807,186 @@ export function AdminDashboardClient({
                   />
                 </div>
               </div>
+            </div>
 
-              {perms.canManageSettingsAndExport && (
+            {perms.canManageSettingsAndExport && (
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-xl bg-emerald-900 px-6 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-800"
+              >
+                Save All Site &amp; Administrative Details
+              </button>
+            )}
+          </form>
+
+          {/* Right: Autonomous Engine + SEO Feeds + Export (5 cols) */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Autonomous Intelligence Control Card */}
+            <div className="rounded-2xl border border-border border-t-4 border-t-gold bg-white p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-emerald-900" />
+                <h2 className="font-serif text-xl font-bold text-emerald-950">
+                  Autonomous Intelligence Engine
+                </h2>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                Runs automatically every 12 hours via Vercel Cron (<span className="font-mono">/api/cron/intelligence</span>). Polls official public health feeds into Draft review, audits YMYL SEO, checks review SLAs, and pings search engines on publish—never auto-publishing without human approval.
+              </p>
+
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={!perms.canManageSettingsAndExport}
+                    checked={autoEnabled}
+                    onChange={(e) => setAutoEnabled(e.target.checked)}
+                  />
+                  <span>Enable Autonomous Operations</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={!perms.canManageSettingsAndExport}
+                    checked={autoSurveillance}
+                    onChange={(e) => setAutoSurveillance(e.target.checked)}
+                  />
+                  <span>Auto-Queue WHO / ReliefWeb Draft Briefs</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={!perms.canManageSettingsAndExport}
+                    checked={autoIndexNow}
+                    onChange={(e) => setAutoIndexNow(e.target.checked)}
+                  />
+                  <span>Auto-Ping Search Engines (IndexNow) on Publish</span>
+                </label>
+                <div className="flex items-center gap-2 pt-1">
+                  <label className="text-ink-muted">Review SLA Alert (hours):</label>
+                  <input
+                    type="number"
+                    min={6}
+                    max={168}
+                    disabled={!perms.canManageSettingsAndExport}
+                    value={autoSlaHours}
+                    onChange={(e) => setAutoSlaHours(Number(e.target.value))}
+                    className="w-20 rounded border border-border-strong px-2 py-1"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                {perms.canManageSettingsAndExport && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runAdminAction(
+                        {
+                          action: "update_autonomy_settings",
+                          enabled: autoEnabled,
+                          autoSurveillanceDrafts: autoSurveillance,
+                          autoIndexNowPing: autoIndexNow,
+                          slaReviewHours: autoSlaHours
+                        },
+                        "Autonomous settings saved."
+                      )
+                    }
+                    className="rounded-lg border border-border-strong px-3 py-2 text-xs font-semibold hover:border-emerald-900"
+                  >
+                    Save Rules
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() =>
                     runAdminAction(
-                      {
-                        action: "update_impact_settings",
-                        showVerifiedImpactMetrics: showImpact,
-                        verifiedPartnershipsCount: partnersCount,
-                        verifiedActiveVolunteersCount: volunteersCount,
-                        verifiedCommunityActivitiesCount: activitiesCount
-                      },
-                      "Impact settings updated."
+                      { action: "run_autonomy_now" },
+                      "Autonomous intelligence cycle completed."
                     )
                   }
-                  className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory"
+                  className="rounded-lg bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-ivory hover:bg-emerald-800"
                 >
-                  Save Settings
+                  Run Cycle Now
                 </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAdminAction(
+                      { action: "ping_indexnow_all" },
+                      "IndexNow search ping triggered."
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-2 text-xs font-bold text-emerald-950 hover:bg-gold-hover"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>Ping Search Engines</span>
+                </button>
+              </div>
+
+              {db.autonomy.lastRunAt && (
+                <p className="font-mono text-[11px] text-ink-subtle pt-1">
+                  Last run: {new Date(db.autonomy.lastRunAt).toLocaleString("en-GB")}
+                </p>
+              )}
+
+              {db.autonomy.alerts.length > 0 && (
+                <div className="border-t border-border pt-3 space-y-2 max-h-56 overflow-y-auto">
+                  {db.autonomy.alerts.map((al) => (
+                    <div
+                      key={al.id}
+                      className="rounded-lg border border-border bg-ivory p-2.5 text-xs space-y-0.5"
+                    >
+                      <p className="font-semibold text-emerald-950 flex items-center gap-1.5">
+                        <AlertTriangle className="h-3.5 w-3.5 text-ochre shrink-0" />
+                        <span>{al.title}</span>
+                      </p>
+                      <p className="text-ink-muted">{al.detail}</p>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-          </div>
 
-          <div className="rounded-2xl border border-border bg-white p-6">
-            <h2 className="font-serif text-xl font-bold text-emerald-950">
-              Audit Log
-            </h2>
-            {db.auditLog.length === 0 ? (
-              <p className="mt-4 text-xs text-ink-muted">
-                Administrative and editorial actions recorded during active sessions appear here.
-              </p>
-            ) : (
-              <div className="mt-4 divide-y divide-border max-h-[420px] overflow-y-auto">
-                {db.auditLog.slice(0, 20).map((entry) => (
-                  <div key={entry.id} className="py-3 text-xs">
-                    <p className="font-semibold text-ink">{entry.action}</p>
-                    <p className="text-ink-muted mt-0.5">{entry.targetTitle}</p>
-                    <p className="font-mono text-[11px] text-ink-subtle mt-0.5">
-                      {entry.actorName} · {new Date(entry.timestamp).toLocaleString("en-GB")}
-                    </p>
-                  </div>
-                ))}
+            {/* Live SEO Endpoints & Export */}
+            <div className="rounded-2xl border border-border bg-white p-6 space-y-4">
+              <h2 className="font-serif text-lg font-bold text-emerald-950">
+                Live SEO Feeds &amp; Data Backup
+              </h2>
+              <div className="flex flex-wrap gap-2 text-xs font-mono">
+                <a href="/sitemap.xml" target="_blank" className="rounded bg-ivory px-2.5 py-1 hover:underline">
+                  /sitemap.xml
+                </a>
+                <a href="/news-sitemap.xml" target="_blank" className="rounded bg-ivory px-2.5 py-1 hover:underline">
+                  /news-sitemap.xml
+                </a>
+                <a href="/rss.xml" target="_blank" className="rounded bg-ivory px-2.5 py-1 hover:underline">
+                  /rss.xml
+                </a>
               </div>
-            )}
+
+              {perms.canManageSettingsAndExport && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                  <a
+                    href="/api/admin/export?format=json"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-ivory"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Backup (.JSON)</span>
+                  </a>
+                  <a
+                    href="/api/admin/export?format=applications-csv"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-ivory px-3.5 py-2 text-xs font-semibold text-ink"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Applications (.CSV)</span>
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

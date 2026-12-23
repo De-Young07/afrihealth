@@ -1,6 +1,9 @@
 import React from "react";
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
+import { readDatabase } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Contact Us — Media, Partnerships & Official Desk",
@@ -8,7 +11,11 @@ export const metadata: Metadata = {
     "Contact AfriHealth Watch at afrihealthwatch.com.ng or +234 817 996 9112 for partnerships, media enquiries, research collaborations, and editorial correspondence."
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const db = await readDatabase();
+  const cfg = db.siteConfig;
+  const telHref = `tel:${cfg.officialPhone.replace(/[^+\d]/g, "")}`;
+
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 space-y-16">
       <section className="max-w-3xl border-b border-border pb-10">
@@ -31,19 +38,21 @@ export default function ContactPage() {
                 Telephone &amp; WhatsApp
               </p>
               <a
-                href="tel:+2348179969112"
+                href={telHref}
                 className="mt-1.5 block font-serif text-2xl font-bold text-emerald-950 hover:text-emerald-800"
               >
-                +234 817 996 9112
+                {cfg.officialPhone}
               </a>
-              <a
-                href="https://wa.me/2348179969112"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1.5 inline-block text-xs font-semibold text-emerald-900 underline"
-              >
-                Message via WhatsApp →
-              </a>
+              {cfg.whatsappNumber && (
+                <a
+                  href={`https://wa.me/${cfg.whatsappNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-block text-xs font-semibold text-emerald-900 underline"
+                >
+                  Message via WhatsApp →
+                </a>
+              )}
             </div>
 
             <div className="border-t border-border pt-6 space-y-2">
@@ -51,26 +60,26 @@ export default function ContactPage() {
                 Departmental Desks
               </p>
               <p className="font-mono text-xs text-ink">
-                <a href="mailto:info@afrihealthwatch.com.ng" className="hover:underline">
-                  info@afrihealthwatch.com.ng
+                <a href={`mailto:${cfg.generalEmail}`} className="hover:underline">
+                  {cfg.generalEmail}
                 </a>
                 <span className="text-ink-subtle"> · General</span>
               </p>
               <p className="font-mono text-xs text-ink">
-                <a href="mailto:editorial@afrihealthwatch.com.ng" className="hover:underline">
-                  editorial@afrihealthwatch.com.ng
+                <a href={`mailto:${cfg.editorialEmail}`} className="hover:underline">
+                  {cfg.editorialEmail}
                 </a>
                 <span className="text-ink-subtle"> · Newsroom</span>
               </p>
               <p className="font-mono text-xs text-ink">
-                <a href="mailto:partnerships@afrihealthwatch.com.ng" className="hover:underline">
-                  partnerships@afrihealthwatch.com.ng
+                <a href={`mailto:${cfg.partnershipsEmail}`} className="hover:underline">
+                  {cfg.partnershipsEmail}
                 </a>
                 <span className="text-ink-subtle"> · Partnerships</span>
               </p>
               <p className="font-mono text-xs text-ink">
-                <a href="mailto:research@afrihealthwatch.com.ng" className="hover:underline">
-                  research@afrihealthwatch.com.ng
+                <a href={`mailto:${cfg.researchEmail}`} className="hover:underline">
+                  {cfg.researchEmail}
                 </a>
                 <span className="text-ink-subtle"> · Research</span>
               </p>

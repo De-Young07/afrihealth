@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readDatabase, writeDatabase } from "@/lib/db";
+import { triageApplication } from "@/lib/autonomy";
 import { ApplicationTrack } from "@/lib/types";
 
 const VALID_TRACKS: ApplicationTrack[] = [
@@ -57,6 +58,8 @@ export async function POST(request: Request) {
     const seq = 101 + db.applications.length;
     const referenceCode = `AHW-APP-2026-${seq}`;
 
+    const triage = triageApplication({ track, organisation, backgroundSummary });
+
     db.applications.unshift({
       id: `app-${Date.now()}`,
       referenceCode,
@@ -71,6 +74,8 @@ export async function POST(request: Request) {
       portfolioOrLinkedIn: portfolioOrLinkedIn || undefined,
       ndpaConsent: true,
       ndpaConsentTimestamp: now,
+      priority: triage.priority,
+      recommendedDesk: triage.recommendedDesk,
       status: "New",
       submittedAt: now
     });
