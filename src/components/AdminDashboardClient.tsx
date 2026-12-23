@@ -1831,7 +1831,7 @@ export function AdminDashboardClient({
                 </h2>
               </div>
               <p className="text-xs leading-relaxed text-ink-muted">
-                Runs automatically every 12 hours via Vercel Cron (<span className="font-mono">/api/cron/intelligence</span>). Polls official public health feeds into Draft review, audits YMYL SEO, checks review SLAs, and pings search engines on publish—never auto-publishing without human approval.
+                Runs automatically every day at 07:00 WAT (06:00 UTC) via Vercel Cron (<span className="font-mono">/api/cron/intelligence</span>) and on demand below. Polls official public health feeds into Draft review, audits YMYL SEO, checks review SLAs, and pings search engines on publish—never auto-publishing without human approval.
               </p>
 
               <div className="space-y-2 text-xs">
