@@ -86,7 +86,11 @@ export function buildNewsArticleJsonLd(article: Article, siteConfig: SiteConfigu
     },
     headline: (article.seoTitle || article.title).slice(0, 110),
     description: article.seoDescription || article.excerpt,
-    image: [ogImage, `${base}/brand/og-image.png`],
+    image: [
+      ...(article.coverImageUrl?.startsWith("http") ? [article.coverImageUrl] : []),
+      ogImage,
+      `${base}/brand/og-image.png`
+    ],
     datePublished: article.publishedAt,
     dateModified: article.updatedAt || article.publishedAt,
     articleSection: article.category,

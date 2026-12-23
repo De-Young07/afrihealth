@@ -35,6 +35,15 @@ export default async function HomePage() {
           {leadStory && (
             <div className="lg:col-span-7 flex flex-col justify-between">
               <div>
+                {leadStory.coverImageUrl && (
+                  <Link href={`/news/${leadStory.slug}`} className="block mb-6 overflow-hidden rounded-2xl border border-border">
+                    <img
+                      src={leadStory.coverImageUrl}
+                      alt={leadStory.coverImageCaption || leadStory.title}
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.01]"
+                    />
+                  </Link>
+                )}
                 <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
                   {leadStory.category} · {leadStory.readingTimeMinutes} min read
                 </p>
@@ -195,9 +204,18 @@ export default async function HomePage() {
           {featuredPubs.map((pub) => (
             <article
               key={pub.id}
-              className="flex flex-col justify-between rounded-2xl border border-border bg-white p-8 transition hover:border-emerald-900/40"
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-white p-8 transition hover:border-emerald-900/40"
             >
               <div>
+                {pub.coverImageUrl && (
+                  <Link href={`/research/${pub.slug}`} className="block mb-5 overflow-hidden rounded-xl border border-border">
+                    <img
+                      src={pub.coverImageUrl}
+                      alt={pub.coverImageCaption || pub.title}
+                      className="aspect-[16/9] w-full object-cover"
+                    />
+                  </Link>
+                )}
                 <p className="font-mono text-xs text-ink-subtle">
                   {pub.reportCode} · {pub.type}
                 </p>

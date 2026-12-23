@@ -15,11 +15,13 @@ import {
   AlertTriangle
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
+import { CoverImageField } from "./CoverImageField";
 import {
   Article,
   ArticleCategory,
   DatabaseSchema,
   PublicationType,
+  ResearchPublication,
   TeamMember,
   WorkflowStage
 } from "@/lib/types";
@@ -83,6 +85,8 @@ export function AdminDashboardClient({
   const [editMedicalReviewer, setEditMedicalReviewer] = useState("");
   const [editTags, setEditTags] = useState("");
   const [editBody, setEditBody] = useState("");
+  const [editCoverUrl, setEditCoverUrl] = useState("");
+  const [editCoverCaption, setEditCoverCaption] = useState("");
 
   // New article form
   const [artTitle, setArtTitle] = useState("");
@@ -93,9 +97,14 @@ export function AdminDashboardClient({
   const [artTags, setArtTags] = useState("Primary Healthcare, Public Health, Nigeria");
   const [artTakeaways, setArtTakeaways] = useState("");
   const [artBody, setArtBody] = useState("");
+  const [artCoverUrl, setArtCoverUrl] = useState("");
+  const [artCoverCaption, setArtCoverCaption] = useState("");
   const [artMedicalDisclaimer, setArtMedicalDisclaimer] = useState(true);
 
-  // New research publication form
+  // New & Edit research publication form
+  const [editingPub, setEditingPub] = useState<ResearchPublication | null>(null);
+  const [editPubCoverUrl, setEditPubCoverUrl] = useState("");
+  const [editPubCoverCaption, setEditPubCoverCaption] = useState("");
   const [pubTitle, setPubTitle] = useState("");
   const [pubSubtitle, setPubSubtitle] = useState("");
   const [pubType, setPubType] = useState<PublicationType>("Policy Brief");
@@ -104,6 +113,8 @@ export function AdminDashboardClient({
   const [pubSummary, setPubSummary] = useState("");
   const [pubFindings, setPubFindings] = useState("");
   const [pubRecs, setPubRecs] = useState("");
+  const [pubCoverUrl, setPubCoverUrl] = useState("");
+  const [pubCoverCaption, setPubCoverCaption] = useState("");
 
   // Team Member editor
   const [teamEditId, setTeamEditId] = useState("");
@@ -152,6 +163,8 @@ export function AdminDashboardClient({
     setEditMedicalReviewer(art.medicalReviewer || "");
     setEditTags(art.tags.join(", "));
     setEditBody(art.bodyParagraphs.join("\n\n"));
+    setEditCoverUrl(art.coverImageUrl || "");
+    setEditCoverCaption(art.coverImageCaption || "");
   }
 
   function loadTeamForEdit(member: TeamMember) {
@@ -519,7 +532,9 @@ export function AdminDashboardClient({
                     authorName: editAuthor,
                     medicalReviewer: editMedicalReviewer,
                     tags: editTags,
-                    bodyText: editBody
+                    bodyText: editBody,
+                    coverImageUrl: editCoverUrl,
+                    coverImageCaption: editCoverCaption
                   },
                   `Saved updates to '${editTitle}'.`
                 );
@@ -604,6 +619,15 @@ export function AdminDashboardClient({
                     value={editTags}
                     onChange={(e) => setEditTags(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-border-strong px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <CoverImageField
+                    imageUrl={editCoverUrl}
+                    caption={editCoverCaption}
+                    onImageChange={setEditCoverUrl}
+                    onCaptionChange={setEditCoverCaption}
+                    label="Article Cover Image (Optional)"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -911,6 +935,8 @@ export function AdminDashboardClient({
                 tags: artTags,
                 keyTakeaways: artTakeaways,
                 bodyText: artBody,
+                coverImageUrl: artCoverUrl,
+                coverImageCaption: artCoverCaption,
                 requiresMedicalDisclaimer: artMedicalDisclaimer,
                 submitImmediately: true
               },
@@ -921,6 +947,8 @@ export function AdminDashboardClient({
               setArtSubtitle("");
               setArtTakeaways("");
               setArtBody("");
+              setArtCoverUrl("");
+              setArtCoverCaption("");
               setActiveTab("editorial");
             }
           }}
@@ -1025,6 +1053,14 @@ export function AdminDashboardClient({
             />
           </div>
 
+          <CoverImageField
+            imageUrl={artCoverUrl}
+            caption={artCoverCaption}
+            onImageChange={setArtCoverUrl}
+            onCaptionChange={setArtCoverCaption}
+            label="Story Cover Image (Optional)"
+          />
+
           <label className="flex items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
@@ -1051,6 +1087,8 @@ export function AdminDashboardClient({
                       tags: artTags,
                       keyTakeaways: artTakeaways,
                       bodyText: artBody,
+                      coverImageUrl: artCoverUrl,
+                      coverImageCaption: artCoverCaption,
                       requiresMedicalDisclaimer: artMedicalDisclaimer,
                       publishImmediately: true
                     },
@@ -1061,6 +1099,8 @@ export function AdminDashboardClient({
                     setArtSubtitle("");
                     setArtTakeaways("");
                     setArtBody("");
+                    setArtCoverUrl("");
+                    setArtCoverCaption("");
                     setActiveTab("editorial");
                   }
                 }}
@@ -1092,39 +1132,109 @@ export function AdminDashboardClient({
       {/* TAB 3: Research */}
       {activeTab === "research" && (
         <div className="space-y-8">
+          {editingPub && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const saved = await runAdminAction(
+                  {
+                    action: "update_publication",
+                    publicationId: editingPub.id,
+                    coverImageUrl: editPubCoverUrl,
+                    coverImageCaption: editPubCoverCaption
+                  },
+                  `Updated cover image on ${editingPub.reportCode}.`
+                );
+                if (saved) setEditingPub(null);
+              }}
+              className="rounded-2xl border-2 border-emerald-900 bg-white p-6 space-y-4 max-w-3xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-serif text-lg font-bold text-emerald-950">
+                  Attach / Edit Cover Image — {editingPub.reportCode}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingPub(null)}
+                  className="text-xs font-semibold text-ink-muted"
+                >
+                  Cancel
+                </button>
+              </div>
+              <CoverImageField
+                imageUrl={editPubCoverUrl}
+                caption={editPubCoverCaption}
+                onImageChange={setEditPubCoverUrl}
+                onCaptionChange={setEditPubCoverCaption}
+                label="Publication Cover Image"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-lg bg-emerald-900 px-5 py-2 text-xs font-semibold text-ivory"
+              >
+                Save Publication Image
+              </button>
+            </form>
+          )}
+
           <div className="space-y-4">
             {db.publications.map((pub) => (
               <div
                 key={pub.id}
                 className="rounded-2xl border border-border bg-white p-6 flex flex-wrap items-center justify-between gap-4"
               >
-                <div>
-                  <p className="font-mono text-xs text-ink-subtle">
-                    {pub.reportCode} · {pub.type} · {WORKFLOW_STAGE_LABELS[pub.workflowStage].label}
-                  </p>
-                  <h3 className="mt-1 font-serif text-lg font-bold text-emerald-950">
-                    {pub.title}
-                  </h3>
+                <div className="flex items-center gap-4">
+                  {pub.coverImageUrl && (
+                    <img
+                      src={pub.coverImageUrl}
+                      alt={pub.title}
+                      className="h-14 w-20 rounded-lg object-cover border border-border shrink-0"
+                    />
+                  )}
+                  <div>
+                    <p className="font-mono text-xs text-ink-subtle">
+                      {pub.reportCode} · {pub.type} · {WORKFLOW_STAGE_LABELS[pub.workflowStage].label}
+                    </p>
+                    <h3 className="mt-1 font-serif text-lg font-bold text-emerald-950">
+                      {pub.title}
+                    </h3>
+                  </div>
                 </div>
 
-                {perms.canApproveAndPublish && pub.workflowStage !== "published" && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      runAdminAction(
-                        {
-                          action: "transition_publication_stage",
-                          publicationId: pub.id,
-                          nextStage: "published"
-                        },
-                        `Published ${pub.reportCode}.`
-                      )
-                    }
-                    className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory"
-                  >
-                    Approve &amp; Publish
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {(perms.canCreateResearch || perms.canApproveAndPublish) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPub(pub);
+                        setEditPubCoverUrl(pub.coverImageUrl || "");
+                        setEditPubCoverCaption(pub.coverImageCaption || "");
+                      }}
+                      className="rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink hover:border-emerald-900"
+                    >
+                      {pub.coverImageUrl ? "Change Image" : "Attach Image"}
+                    </button>
+                  )}
+                  {perms.canApproveAndPublish && pub.workflowStage !== "published" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runAdminAction(
+                          {
+                            action: "transition_publication_stage",
+                            publicationId: pub.id,
+                            nextStage: "published"
+                          },
+                          `Published ${pub.reportCode}.`
+                        )
+                      }
+                      className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-ivory"
+                    >
+                      Approve &amp; Publish
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -1144,6 +1254,8 @@ export function AdminDashboardClient({
                     executiveSummary: pubSummary,
                     keyFindings: pubFindings,
                     policyRecommendations: pubRecs,
+                    coverImageUrl: pubCoverUrl,
+                    coverImageCaption: pubCoverCaption,
                     publishNow: perms.canApproveAndPublish
                   },
                   "Publication saved."
@@ -1153,6 +1265,8 @@ export function AdminDashboardClient({
                 setPubSummary("");
                 setPubFindings("");
                 setPubRecs("");
+                setPubCoverUrl("");
+                setPubCoverCaption("");
               }}
               className="rounded-2xl border border-border bg-white p-8 space-y-4 max-w-3xl"
             >
@@ -1234,6 +1348,13 @@ export function AdminDashboardClient({
                   />
                 </div>
               </div>
+              <CoverImageField
+                imageUrl={pubCoverUrl}
+                caption={pubCoverCaption}
+                onImageChange={setPubCoverUrl}
+                onCaptionChange={setPubCoverCaption}
+                label="Publication Cover Image (Optional)"
+              />
               <button
                 type="submit"
                 disabled={busy}

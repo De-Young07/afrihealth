@@ -128,6 +128,23 @@ export default async function ArticleDetailPage({
         </div>
       </header>
 
+      {article.coverImageUrl && (
+        <figure className="mt-8">
+          <div className="overflow-hidden rounded-2xl border border-border bg-white">
+            <img
+              src={article.coverImageUrl}
+              alt={article.coverImageCaption || article.title}
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+          {article.coverImageCaption && (
+            <figcaption className="mt-2.5 text-xs text-ink-subtle">
+              {article.coverImageCaption}
+            </figcaption>
+          )}
+        </figure>
+      )}
+
       {/* Calm Key Points */}
       {article.keyTakeaways.length > 0 && (
         <section

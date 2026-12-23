@@ -31,35 +31,49 @@ export default async function ResearchPage() {
 
       <div className="mt-12 divide-y divide-border">
         {publications.map((pub) => (
-          <article key={pub.id} className="py-10 first:pt-0">
-            <p className="font-mono text-xs text-ink-subtle">
-              {pub.reportCode} · {pub.type} · {pub.publishedAt}
-            </p>
-
-            <Link href={`/research/${pub.slug}`} className="mt-2.5 block group max-w-4xl">
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold leading-snug text-emerald-950 group-hover:text-emerald-800">
-                {pub.title}
-              </h2>
-            </Link>
-
-            <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-muted">
-              {pub.executiveSummary}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-6 text-sm font-semibold">
+          <article key={pub.id} className="py-10 first:pt-0 grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start">
+            {pub.coverImageUrl && (
               <Link
                 href={`/research/${pub.slug}`}
-                className="text-emerald-900 hover:underline"
+                className="md:col-span-4 block overflow-hidden rounded-xl border border-border bg-white"
               >
-                Read Full Paper →
+                <img
+                  src={pub.coverImageUrl}
+                  alt={pub.coverImageCaption || pub.title}
+                  className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                />
               </Link>
-              <a
-                href={`/api/publications/${pub.slug}/download`}
-                className="inline-flex items-center gap-1.5 text-ink-muted hover:text-emerald-950"
-              >
-                <Download className="h-4 w-4" />
-                <span>Download Summary</span>
-              </a>
+            )}
+            <div className={pub.coverImageUrl ? "md:col-span-8" : "md:col-span-12"}>
+              <p className="font-mono text-xs text-ink-subtle">
+                {pub.reportCode} · {pub.type} · {pub.publishedAt}
+              </p>
+
+              <Link href={`/research/${pub.slug}`} className="mt-2.5 block group max-w-4xl">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold leading-snug text-emerald-950 group-hover:text-emerald-800">
+                  {pub.title}
+                </h2>
+              </Link>
+
+              <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-muted">
+                {pub.executiveSummary}
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-6 text-sm font-semibold">
+                <Link
+                  href={`/research/${pub.slug}`}
+                  className="text-emerald-900 hover:underline"
+                >
+                  Read Full Paper →
+                </Link>
+                <a
+                  href={`/api/publications/${pub.slug}/download`}
+                  className="inline-flex items-center gap-1.5 text-ink-muted hover:text-emerald-950"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download Summary</span>
+                </a>
+              </div>
             </div>
           </article>
         ))}

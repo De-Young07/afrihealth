@@ -127,6 +127,18 @@ export default async function NewsPage({
               className="flex flex-col justify-between border-t border-border pt-6"
             >
               <div>
+                {article.coverImageUrl && (
+                  <Link
+                    href={`/news/${article.slug}`}
+                    className="block mb-4 overflow-hidden rounded-xl border border-border"
+                  >
+                    <img
+                      src={article.coverImageUrl}
+                      alt={article.coverImageCaption || article.title}
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                    />
+                  </Link>
+                )}
                 <p className="text-xs font-semibold text-terracotta">
                   {article.category}
                 </p>

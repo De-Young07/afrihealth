@@ -120,6 +120,23 @@ export default async function PublicationDetailPage({
         </div>
       </header>
 
+      {pub.coverImageUrl && (
+        <figure className="mt-8">
+          <div className="overflow-hidden rounded-2xl border border-border bg-white">
+            <img
+              src={pub.coverImageUrl}
+              alt={pub.coverImageCaption || pub.title}
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+          {pub.coverImageCaption && (
+            <figcaption className="mt-2.5 text-xs text-ink-subtle">
+              {pub.coverImageCaption}
+            </figcaption>
+          )}
+        </figure>
+      )}
+
       <div className="mt-12 space-y-12 text-base leading-[1.8] text-ink">
         <section>
           <h2 className="text-xs font-semibold uppercase tracking-widest text-emerald-900">

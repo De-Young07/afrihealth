@@ -91,6 +91,8 @@ export async function POST(request: Request) {
       excerpt: subtitle || paragraphs[0].slice(0, 180),
       seoTitle: String(body.seoTitle || "").trim() || undefined,
       seoDescription: String(body.seoDescription || "").trim() || undefined,
+      coverImageUrl: String(body.coverImageUrl || "").trim() || undefined,
+      coverImageCaption: String(body.coverImageCaption || "").trim() || undefined,
       category,
       tags: String(body.tags || "Public Health, Africa")
         .split(",")
@@ -155,6 +157,8 @@ export async function POST(request: Request) {
     }
     if (body.seoTitle !== undefined) article.seoTitle = String(body.seoTitle).trim() || undefined;
     if (body.seoDescription !== undefined) article.seoDescription = String(body.seoDescription).trim() || undefined;
+    if (body.coverImageUrl !== undefined) article.coverImageUrl = String(body.coverImageUrl).trim() || undefined;
+    if (body.coverImageCaption !== undefined) article.coverImageCaption = String(body.coverImageCaption).trim() || undefined;
     if (body.authorName) article.authorName = String(body.authorName).trim();
     if (body.medicalReviewer !== undefined) article.medicalReviewer = String(body.medicalReviewer).trim() || undefined;
     if (body.category) article.category = body.category as ArticleCategory;
@@ -305,6 +309,8 @@ export async function POST(request: Request) {
       reportCode,
       title,
       subtitle: String(body.subtitle || executiveSummary.slice(0, 140)).trim(),
+      coverImageUrl: String(body.coverImageUrl || "").trim() || undefined,
+      coverImageCaption: String(body.coverImageCaption || "").trim() || undefined,
       type: (body.type || "Policy Brief") as PublicationType,
       authors: [String(body.authorName || session.name).trim()],
       medicalOrPeerReviewer: String(body.medicalOrPeerReviewer || "Pending Peer Review").trim(),
@@ -330,8 +336,35 @@ export async function POST(request: Request) {
       action: `Created Research Publication (${nextStage})`,
       targetTitle: `${reportCode}: ${title}`
     });
-    await writeDatabase(db);
-    return NextResponse.json({ ok: true });
+    const saveResult = await writeDatabase(db);
+    revalidateAllPublicRoutes(`/research/${slug}`);
+    return NextResponse.json({ ok: true, warning: saveResult.warning });
+  }
+
+  if (action === "update_publication") {
+    if (!perms.canCreateResearch && !perms.canApproveAndPublish) {
+      return NextResponse.json({ error: "Insufficient permissions to edit publications." }, { status: 403 });
+    }
+    const pub = db.publications.find((p) => p.id === String(body.publicationId || ""));
+    if (!pub) return NextResponse.json({ error: "Publication not found." }, { status: 404 });
+
+    if (body.title) pub.title = String(body.title).trim();
+    if (body.subtitle !== undefined) pub.subtitle = String(body.subtitle).trim();
+    if (body.coverImageUrl !== undefined) pub.coverImageUrl = String(body.coverImageUrl).trim() || undefined;
+    if (body.coverImageCaption !== undefined) pub.coverImageCaption = String(body.coverImageCaption).trim() || undefined;
+    if (body.executiveSummary) pub.executiveSummary = String(body.executiveSummary).trim();
+
+    db.auditLog.unshift({
+      id: `aud-${Date.now()}`,
+      timestamp: now,
+      actorName: session.name,
+      actorRole: session.role,
+      action: "Updated Research Publication & Cover Image",
+      targetTitle: `${pub.reportCode}: ${pub.title}`
+    });
+    const saveResult = await writeDatabase(db);
+    revalidateAllPublicRoutes(`/research/${pub.slug}`);
+    return NextResponse.json({ ok: true, warning: saveResult.warning });
   }
 
   if (action === "transition_publication_stage") {
